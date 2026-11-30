@@ -51,6 +51,7 @@
       <a class="navlink" href="#tips" data-v="tips">AS·작업 팁 <span class="ct" data-count="posts"></span></a>
       <a class="navlink" href="#manuals" data-v="manuals">작업매뉴얼 <span class="ct" data-count="manuals"></span></a>
       <a class="navlink" href="#errors" data-v="errors">에러코드 <span class="ct" data-count="codes"></span></a>
+      <a class="navlink" href="#tools" data-v="tools">공구 구매리스트 <span class="ct" data-count="tools"></span></a>
       <a class="navlink" href="#admin" data-v="admin" id="adminNav" hidden>관리자</a>
     </nav>
 
@@ -96,10 +97,14 @@
 
       <!-- 매뉴얼 -->
       <section class="view" id="v-manuals">
-        <div class="page-h"><div><h1>작업매뉴얼</h1><p>모델과 상관없는 공통 작업·안전·응대 기준과 필요 공구</p></div></div>
+        <div class="page-h"><div><h1>작업매뉴얼</h1><p>모델과 상관없는 공통 작업·안전·응대 기준</p></div></div>
         <div class="mans" id="mans"></div>
+      </section>
+      <!-- 공구 구매리스트 -->
+      <section class="view" id="v-tools">
+        <div class="page-h"><div><h1>공구 구매리스트</h1><p>현장에서 쓰는 공구·장비와 가격, 구매처 · 산 것은 체크해 두세요</p></div></div>
         <div class="card">
-          <div class="tool-h"><h2>필요 공구</h2><button type="button" class="btn" id="toolAdd" hidden>+ 공구 추가</button></div>
+          <div class="tool-h"><h2>공구 목록</h2><button type="button" class="btn" id="toolAdd" hidden>+ 공구 추가</button></div>
           <div id="toolIntro"></div>
           <div class="chips small" id="toolCat" role="group" aria-label="공구 분류"></div>
           <div class="tlist" id="tools"></div>
@@ -192,6 +197,7 @@
     <a href="#tips" data-v="tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>AS 팁</a>
     <a href="#manuals" data-v="manuals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></svg>매뉴얼</a>
     <a href="#errors" data-v="errors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>에러코드</a>
+    <a href="#tools" data-v="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 9V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3M3 13h18"/></svg>공구</a>
   </nav>
 </div>
 

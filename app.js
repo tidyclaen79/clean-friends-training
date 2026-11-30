@@ -147,6 +147,7 @@
       if (key === 'tips') renderTips();
       if (key === 'post') renderPost(arg);
       if (key === 'manuals') renderManuals();
+      if (key === 'tools') renderTools();
       if (key === 'manual') renderManual(arg);
       if (key === 'errors') renderErrors(arg ? decodeURIComponent(arg) : null);
     }
@@ -159,9 +160,10 @@
     models: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
     tips: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>',
     manuals: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></svg>',
+    tools: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 9V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3M3 13h18"/></svg>',
     errors: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>'
   };
-  function counts() { return { models: S.models.length, posts: S.posts.length, manuals: S.manuals.length + (S.tools.length ? 1 : 0), codes: S.codes.length }; }
+  function counts() { return { models: S.models.length, posts: S.posts.length, manuals: S.manuals.length + 1, tools: S.tools.length, codes: S.codes.length }; }
   function renderCounts() {
     var c = counts();
     document.querySelectorAll('[data-count]').forEach(function (n) { n.textContent = S.loaded ? c[n.getAttribute('data-count')] : ''; });
@@ -169,14 +171,15 @@
   function renderHomeSkeleton() { renderHome(); }
   function renderHome() {
     var c = counts(), s = $('#stats'); s.textContent = '';
-    [['models', '모델', c.models], ['tips', 'AS 사례', c.posts], ['manuals', '공구', S.tools.length], ['errors', '에러코드', c.codes]].forEach(function (p) {
+    [['models', '모델', c.models], ['tips', 'AS 사례', c.posts], ['errors', '에러코드', c.codes], ['tools', '공구', c.tools]].forEach(function (p) {
       var a = el('a'); a.href = '#' + p[0]; a.append(el('b', null, S.loaded ? String(p[2]) : '·'), el('span', null, p[1])); s.append(a);
     });
     var m = $('#mods'); m.textContent = '';
     [['models', '분해조립', '형태·제조사별 단계 사진 가이드와 주의사항', c.models + '개 모델'],
      ['tips', 'AS·작업 팁', '현장 고장 사례, 원인과 조치', c.posts + '개 사례'],
-     ['manuals', '작업매뉴얼', '공통 기준과 필요 공구', S.manuals.length + '개 매뉴얼 · 공구 ' + S.tools.length + '개'],
-     ['errors', '에러코드 검색', '코드나 증상으로 원인·조치 찾기', c.codes + '개 코드']].forEach(function (x) {
+     ['manuals', '작업매뉴얼', '공통 작업·안전·응대 기준', c.manuals + '개 매뉴얼'],
+     ['errors', '에러코드 검색', '코드나 증상으로 원인·조치 찾기', c.codes + '개 코드'],
+     ['tools', '공구 구매리스트', '공구·장비 가격과 구매처, 구매 체크', c.tools + '개 공구']].forEach(function (x) {
       var a = el('a', 'mod'); a.href = '#' + x[0]; var ic = el('div', 'ic'); ic.innerHTML = ICON[x[0]];
       a.append(ic, el('h3', null, x[1]), el('p', null, x[2]), el('span', 'go', (S.loaded ? x[3] : '불러오는 중') + ' →')); m.append(a);
     });
@@ -382,7 +385,7 @@
   function toolPrice(t) { return (t.parts || []).reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0); }
   function toolCats() { var c = []; S.tools.forEach(function (t) { if (c.indexOf(t.category) < 0) c.push(t.category); }); return c; }
   var MQ = window.matchMedia('(max-width:760px)');
-  if (MQ.addEventListener) MQ.addEventListener('change', function () { if (location.hash.indexOf('manuals') === 1) renderTools(); });
+  if (MQ.addEventListener) MQ.addEventListener('change', function () { if (location.hash === '#tools') renderTools(); });
   var toolOpen = {};
   async function toggleCheck(t, box, row) {
     var on = !S.checks[t.id]; S.checks[t.id] = on || undefined; if (!on) delete S.checks[t.id];
@@ -552,7 +555,6 @@
     var mot = el('a', 'man'); mot.href = '/mot/';
     mot.append(el('span', 'tag ok', '필수'), el('h3', null, '클리닝 MOT 매뉴얼'), el('p', null, '상담부터 퇴실까지 고객 응대 표준 · 멘트 · 체크리스트')); m.append(mot);
     S.manuals.forEach(function (x) { var a = el('a', 'man'); a.href = '#manual-' + x.id; a.append(el('h3', null, x.title), el('p', null, String(x.content || '').split('\n')[0].slice(0, 80))); m.append(a); });
-    renderTools();
   }
   function renderManual(id) {
     var d = $('#mandetail'); d.textContent = '';
