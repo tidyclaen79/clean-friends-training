@@ -78,7 +78,7 @@
 
   async function enter(user) {
     S.user = user;
-    var p = await sb.from('profiles').select('display_name,role,is_admin,courses').eq('id', user.id).maybeSingle();
+    var p = await sb.from('profiles').select('display_name,role,is_admin,courses,perms').eq('id', user.id).maybeSingle();
     S.profile = p.data || { display_name: (user.email || '').split('@')[0], role: 'employee', is_admin: false };
     var name = S.profile.display_name || '기사';
     $('#meName').textContent = name; $('#meInit').textContent = name.slice(0, 1);
@@ -110,7 +110,7 @@
     res.forEach(function (r, i) { if (r.error) { failed++; S[keys[i]] = []; } else S[keys[i]] = r.data || []; });
     if (failed) toast('일부 자료를 못 불러왔어요. 새로고침해 주세요.');
     S.checks = {}; (S.checkRows || []).forEach(function (r) { S.checks[r.tool_id] = true; });
-    applyCourseFilter();
+    applyPermFilter();
     S.loaded = true;
     if (!F.cat && S.cats.length) F.cat = S.cats[0].id;
     renderCounts(); renderHome(); setupErrorSelects();
@@ -135,6 +135,7 @@
     var key = h, arg = null, m = h.match(/^(model|post|manual)-(.+)$/) || h.match(/^(errors|mot)\/(.+)$/);
     if (m) { key = m[1]; arg = m[2]; }
     if (key === 'admin' && !(S.profile && S.profile.is_admin)) key = 'home';
+    if (S.loaded && !canView(key)) { key = 'home'; arg = null; }
     document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('on'); });
     var sec = document.getElementById('v-' + key) || document.getElementById('v-home');
     sec.classList.add('on');
@@ -151,6 +152,7 @@
       if (key === 'tools') renderTools();
       if (key === 'mot') renderMot(arg);
       if (key === 'manual') renderManual(arg);
+      if (key === 'admin') loadAccounts();
       if (key === 'errors') renderErrors(arg ? decodeURIComponent(arg) : null);
     }
     window.scrollTo(0, 0);
@@ -173,7 +175,7 @@
   function renderHomeSkeleton() { renderHome(); }
   function renderHome() {
     var c = counts(), s = $('#stats'); s.textContent = '';
-    [['models', '모델', c.models], ['tips', 'AS 사례', c.posts], ['errors', '에러코드', c.codes], ['tools', '공구', c.tools]].forEach(function (p) {
+    [['models', '모델', c.models], ['tips', 'AS 사례', c.posts], ['errors', '에러코드', c.codes], ['tools', '공구', c.tools]].filter(function (p) { return !S.loaded || canView(p[0]); }).forEach(function (p) {
       var a = el('a'); a.href = '#' + p[0]; a.append(el('b', null, S.loaded ? String(p[2]) : '·'), el('span', null, p[1])); s.append(a);
     });
     var m = $('#mods'); m.textContent = '';
@@ -181,7 +183,7 @@
      ['tips', 'AS·작업 팁', '현장 고장 사례, 원인과 조치', c.posts + '개 사례'],
      ['manuals', '작업매뉴얼', '공통 작업·안전·응대 기준', c.manuals + '개 매뉴얼'],
      ['errors', '에러코드 검색', '코드나 증상으로 원인·조치 찾기', c.codes + '개 코드'],
-     ['tools', '공구 구매리스트', '공구·장비 가격과 구매처, 구매 체크', c.tools + '개 공구']].forEach(function (x) {
+     ['tools', '공구 구매리스트', '공구·장비 가격과 구매처, 구매 체크', c.tools + '개 공구']].filter(function (x) { return !S.loaded || canView(x[0]); }).forEach(function (x) {
       var a = el('a', 'mod'); a.href = '#' + x[0]; var ic = el('div', 'ic'); ic.innerHTML = ICON[x[0]];
       a.append(ic, el('h3', null, x[1]), el('p', null, x[2]), el('span', 'go', (S.loaded ? x[3] : '불러오는 중') + ' →')); m.append(a);
     });
@@ -396,23 +398,68 @@
     { g: '운영·제도', id: 'award', t: '만족도 1위 포상', d: '평가 항목과 포상 기준' },
     { g: '운영·제도', id: 'faq', t: '자주 묻는 질문', d: '현장에서 자주 받는 질문 정리' }
   ];
-  function myCourses() { var p = S.profile || {}; return p.role === 'trainee' ? (p.courses || []) : null; }
-  function myMotParts() { var c = myCourses(); return c ? MOT_PARTS.filter(function (p) { return !p.c || c.indexOf(p.c) > -1; }) : MOT_PARTS; }
-  // 단과반 교육생은 자기 과정(에어컨·세탁기) 자료만 보이게
-  function applyCourseFilter() {
-    var c = myCourses(); if (!c) return;
-    var NAME = { ac: '에어컨', washer: '세탁기' }, names = c.map(function (k) { return NAME[k]; });
-    S.cats = S.cats.filter(function (x) { return names.indexOf(x.name) > -1; });
-    var catIds = S.cats.map(function (x) { return x.id; });
-    S.groups = S.groups.filter(function (g) { return catIds.indexOf(g.category_id) > -1; });
-    var gIds = S.groups.map(function (g) { return g.id; });
-    S.brands = S.brands.filter(function (b) { return gIds.indexOf(b.group_id) > -1; });
-    var bIds = S.brands.map(function (b) { return b.id; });
-    S.models = S.models.filter(function (m) { return bIds.indexOf(m.brand_id) > -1; });
-    S.posts = S.posts.filter(function (p) { return !p.product_category || p.product_category === 'other' || c.indexOf(p.product_category) > -1; });
-    S.codes = S.codes.filter(function (x) { return !x.device_type || names.indexOf(x.device_type) > -1; });
-    S.leds = S.leds.filter(function (x) { return !x.device_type || names.indexOf(x.device_type) > -1; });
+  var PERMS = [
+    ['models_ac', '분해조립 · 에어컨'], ['models_washer', '분해조립 · 세탁기'], ['tips', 'AS·작업 팁'],
+    ['errors', '에러코드 · LED 진단'], ['manuals', '작업매뉴얼 (MOT)'], ['tools', '공구 구매리스트'], ['partner', '협력점 전용 글']
+  ];
+  var PRESET = {
+    employee: ['models_ac', 'models_washer', 'tips', 'errors', 'manuals', 'tools'],
+    partner: ['models_ac', 'models_washer', 'tips', 'errors', 'manuals', 'tools', 'partner'],
+    trainee_ac: ['models_ac', 'tips', 'errors', 'manuals', 'tools'],
+    trainee_washer: ['models_washer', 'tips', 'errors', 'manuals', 'tools'],
+    trainee_all: ['models_ac', 'models_washer', 'tips', 'errors', 'manuals', 'tools']
+  };
+  function can(p) {
+    var pr = S.profile || {}; if (pr.is_admin) return true;
+    if (!pr.perms) return p !== 'partner';
+    return pr.perms.indexOf(p) > -1;
+  }
+  // 어느 메뉴를 보여줄지 (key: 화면 이름)
+  function canView(key) {
+    if (key === 'models' || key === 'model') return can('models_ac') || can('models_washer');
+    if (key === 'tips' || key === 'post') return can('tips');
+    if (key === 'errors') return can('errors');
+    if (key === 'tools') return can('tools');
+    if (key === 'manuals' || key === 'manual' || key === 'mot') return can('manuals') || (can('partner') && S.manuals.some(function (m) { return m.audience && m.audience.length; }));
+    return true;
+  }
+  function myMotParts() {
+    if (!can('manuals')) return [];
+    return MOT_PARTS.filter(function (p) { return !p.c || (p.c === 'ac' ? can('models_ac') : can('models_washer')); });
+  }
+  // 계정 권한에 맞는 자료만 남기기
+  function applyPermFilter() {
+    var ac = can('models_ac'), wa = can('models_washer');
+    var names = [], keys = [];
+    if (ac) { names.push('에어컨'); keys.push('ac'); } if (wa) { names.push('세탁기'); keys.push('washer'); }
+    var partial = names.length === 1;
+    if (!names.length) { S.cats = []; S.groups = []; S.brands = []; S.models = []; }
+    else if (partial) {
+      S.cats = S.cats.filter(function (x) { return names.indexOf(x.name) > -1; });
+      var catIds = S.cats.map(function (x) { return x.id; });
+      S.groups = S.groups.filter(function (g) { return catIds.indexOf(g.category_id) > -1; });
+      var gIds = S.groups.map(function (g) { return g.id; });
+      S.brands = S.brands.filter(function (b) { return gIds.indexOf(b.group_id) > -1; });
+      var bIds = S.brands.map(function (b) { return b.id; });
+      S.models = S.models.filter(function (m) { return bIds.indexOf(m.brand_id) > -1; });
+    }
+    if (!can('tips')) S.posts = [];
+    else if (partial) S.posts = S.posts.filter(function (p) { return !p.product_category || p.product_category === 'other' || keys.indexOf(p.product_category) > -1; });
+    if (!can('errors')) { S.codes = []; S.leds = []; }
+    else if (partial) {
+      S.codes = S.codes.filter(function (x) { return !x.device_type || names.indexOf(x.device_type) > -1; });
+      S.leds = S.leds.filter(function (x) { return !x.device_type || names.indexOf(x.device_type) > -1; });
+    }
+    if (!can('manuals')) S.manuals = S.manuals.filter(function (m) { return m.audience && m.audience.length; });
+    if (!can('tools')) S.tools = [];
     F.cat = S.cats[0] ? S.cats[0].id : null;
+    applyNav();
+  }
+  function applyNav() {
+    document.querySelectorAll('[data-v]').forEach(function (a) { var v = a.getAttribute('data-v'); if (v === 'admin' || v === 'home') return; a.hidden = !canView(v); });
+    var ft = $('#feedTips').closest('.card'), qc = $('#quickCode').closest('.card'); ft.hidden = !can('tips'); qc.hidden = !can('errors');
+    ft.parentNode.hidden = ft.hidden && qc.hidden; ft.parentNode.classList.toggle('one', ft.hidden !== qc.hidden);
+    var tb = document.querySelector('.tabbar'); if (tb) tb.style.gridTemplateColumns = 'repeat(' + tb.querySelectorAll('a:not([hidden])').length + ',1fr)';
   }
   /* ---------- MOT 매뉴얼 (센터 안에서 보기) ---------- */
   var motState = { loaded: false, loading: null };
@@ -955,19 +1002,72 @@
   $('#gq').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); globalSearch(this.value); this.blur(); } });
 
   /* ---------- 관리자 ---------- */
-  $('#a4').addEventListener('change', function () { $('#a5wrap').hidden = this.value !== 'trainee'; });
+  var RL = { employee: '직원', partner: '협력점', trainee: '교육생' }, CL = { ac: '에어컨', washer: '세탁기' };
+  function presetOf(v) { var role = v.indexOf('trainee') === 0 ? 'trainee' : v, courses = v === 'trainee_ac' ? ['ac'] : v === 'trainee_washer' ? ['washer'] : v === 'trainee_all' ? ['ac', 'washer'] : []; return { role: role, courses: courses, perms: PRESET[v] || [] }; }
+  function permBoxes(box, on, prefix) {
+    box.textContent = '';
+    PERMS.forEach(function (p) { var l = el('label', 'check'); var i = el('input'); i.type = 'checkbox'; i.value = p[0]; i.id = prefix + p[0]; i.checked = on.indexOf(p[0]) > -1; l.append(i, ' ' + p[1]); box.append(l); });
+  }
+  function readBoxes(box) { return Array.prototype.filter.call(box.querySelectorAll('input[type=checkbox]'), function (i) { return i.checked; }).map(function (i) { return i.value; }); }
+  permBoxes($('#a6'), PRESET.employee, 'a6_');
+  $('#a4').addEventListener('change', function () { permBoxes($('#a6'), presetOf(this.value).perms, 'a6_'); });
   $('#accForm').addEventListener('submit', async function (e) {
-    e.preventDefault(); var msg = $('#accMsg'); msg.className = 'err'; msg.textContent = '만드는 중…';
-    var role = $('#a4').value, cv = $('#a5').value, courses = role === 'trainee' ? (cv === 'all' ? ['ac', 'washer'] : [cv]) : [];
-    var r = await sb.functions.invoke('create-account', { body: { id: $('#a1').value.trim(), display_name: $('#a2').value.trim(), password: $('#a3').value, role: role, courses: courses } });
+    e.preventDefault(); var msg = $('#accMsg'); msg.className = 'err';
+    var ps = presetOf($('#a4').value), perms = readBoxes($('#a6'));
+    if (!perms.length) { msg.textContent = '볼 수 있는 메뉴를 하나 이상 체크해 주세요.'; return; }
+    msg.textContent = '만드는 중…';
+    var r = await sb.functions.invoke('create-account', { body: { id: $('#a1').value.trim(), display_name: $('#a2').value.trim(), password: $('#a3').value, role: ps.role, courses: ps.courses, perms: perms } });
     var data = r.data || {};
     if (r.error || data.error) {
       var m = data.error; if (!m && r.error && r.error.context && r.error.context.json) { try { m = (await r.error.context.json()).error; } catch (x) {} }
       msg.textContent = m || '계정을 만들지 못했어요.'; return;
     }
-    var RL = { employee: '직원', partner: '협력점', trainee: '교육생' }, CL = { ac: '에어컨', washer: '세탁기' };
-    msg.className = 'err ok'; msg.textContent = data.display_name + ' (' + data.id + ') · ' + (RL[data.role] || '') + ((data.courses || []).length ? ' · ' + data.courses.map(function (k) { return CL[k]; }).join('+') : '') + ' 계정을 만들었어요.'; this.reset(); $('#a5wrap').hidden = true;
+    msg.className = 'err ok'; msg.textContent = data.display_name + ' (' + data.id + ') · ' + (RL[data.role] || '') + ' 계정을 만들었어요.';
+    this.reset(); permBoxes($('#a6'), PRESET.employee, 'a6_'); loadAccounts();
   });
+  function roleLabel(a) { if (a.is_admin) return '관리자'; var t = RL[a.role] || a.role || ''; if (a.role === 'trainee' && (a.courses || []).length) t += ' · ' + (a.courses.length > 1 ? '종합반' : CL[a.courses[0]] + ' 단과반'); return t; }
+  function presetKey(a) { if (a.role === 'trainee') { var c = a.courses || []; return c.length > 1 ? 'trainee_all' : c[0] === 'washer' ? 'trainee_washer' : 'trainee_ac'; } return a.role === 'partner' ? 'partner' : 'employee'; }
+  async function loadAccounts() {
+    var box = $('#accList'); if (!box) return; box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…'));
+    var r = await sb.rpc('admin_list_accounts'); box.textContent = '';
+    if (r.error) { box.append(el('div', 'empty', '계정 목록을 불러오지 못했어요.')); return; }
+    (r.data || []).forEach(function (a) {
+      var row = el('div', 'acc');
+      var top = el('div', 'acc-top'); var who = el('div'); who.append(el('b', null, a.display_name || a.login_id), el('span', 'hint', ' ' + a.login_id));
+      top.append(who, el('span', 'tag ' + (a.is_admin ? 'ok' : a.role === 'partner' ? 'warn' : ''), roleLabel(a)));
+      row.append(top);
+      var chips = el('div', 'acc-perms');
+      if (a.is_admin) chips.append(el('span', 'pchip', '전체 + 관리자'));
+      else (a.perms || []).forEach(function (k) { var p = PERMS.find(function (x) { return x[0] === k; }); if (p) chips.append(el('span', 'pchip', p[1])); });
+      if (!a.is_admin && !(a.perms || []).length) chips.append(el('span', 'pchip off', '볼 수 있는 메뉴 없음'));
+      row.append(chips);
+      if (!a.is_admin) {
+        var ed = el('button', 'tedit', '권한 수정'); ed.type = 'button'; row.append(ed);
+        ed.onclick = function () {
+          if (row.querySelector('.acc-edit')) return;
+          var f = el('div', 'acc-edit');
+          var sel = el('select'); [['employee', '직원'], ['partner', '협력점'], ['trainee_ac', '교육생 · 에어컨 단과반'], ['trainee_washer', '교육생 · 세탁기 단과반'], ['trainee_all', '교육생 · 종합반']].forEach(function (o) { var op = el('option', null, o[1]); op.value = o[0]; sel.append(op); });
+          sel.value = presetKey(a);
+          var pb = el('div', 'perms'); permBoxes(pb, a.perms || [], 'p_' + a.id + '_');
+          sel.onchange = function () { permBoxes(pb, presetOf(sel.value).perms, 'p_' + a.id + '_'); };
+          var save = el('button', 'btn', '저장'); save.type = 'button'; var cancel = el('button', 'btn line', '취소'); cancel.type = 'button';
+          var m = el('p', 'err');
+          cancel.onclick = function () { f.remove(); };
+          save.onclick = async function () {
+            var ps = presetOf(sel.value), perms = readBoxes(pb);
+            if (!perms.length) { m.textContent = '하나 이상 체크해 주세요.'; return; }
+            save.disabled = true; var rr = await sb.rpc('admin_set_access', { target: a.id, new_role: ps.role, new_courses: ps.courses, new_perms: perms }); save.disabled = false;
+            if (rr.error) { m.textContent = '저장하지 못했어요: ' + rr.error.message; return; }
+            toast(a.display_name + ' 권한을 바꿨어요'); loadAccounts();
+          };
+          var lab = el('label', 'hint', '구분'); var acts = el('div', 'row-end'); acts.append(cancel, save);
+          f.append(lab, sel, pb, m, acts); row.append(f);
+        };
+      }
+      box.append(row);
+    });
+  }
+  $('#accReload').onclick = loadAccounts;
   $('#manForm').addEventListener('submit', async function (e) {
     e.preventDefault(); var msg = $('#manMsg'); msg.className = 'err'; msg.textContent = '저장 중…';
     var r = await sb.from('manuals').insert({ title: $('#m1').value.trim(), content: $('#m2').value, sort_order: parseInt($('#m3').value, 10) || 0 }).select('id,title,content,sort_order,updated_at').single();
