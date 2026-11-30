@@ -422,3 +422,4 @@ a.man:hover{border-color:var(--teal)}
 .tlinks{display:flex;flex-wrap:wrap;gap:6px}
 .mdet .tedit{justify-self:end}
 @media (max-width:959px){.tbar{bottom:calc(62px + env(safe-area-inset-bottom))}}
+.tedit-s{display:block;margin-top:6px;padding:2px 8px;font-size:11px;color:var(--teal);border-color:#CFEFEA;background:var(--mint-bg)}

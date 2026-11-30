@@ -458,11 +458,11 @@
     var tl = $('#tools'); tl.textContent = ''; renderToolBar();
     if (MQ.matches) { renderToolsMobile(tl, cats, admin); if (!S.tools.length) tl.append(el('div', 'empty', '등록된 공구가 없어요.')); return; }
     var wrap = el('div', 'ttable-wrap'), tb = el('table', 'ttable'), th = el('thead'), hr = el('tr');
-    var ck = el('th', 'c-chk', '구매'); hr.append(ck); ['공구', '기본 세팅 기준', '가격', '브랜드·종류', '비고', '구매처'].concat(admin ? [''] : []).forEach(function (n, i) { var c = el('th', i === 0 ? 'c-name' : (i === 2 ? 'c-price' : null), n); hr.append(c); });
+    var ck = el('th', 'c-chk', '구매'); hr.append(ck); ['공구', '기본 세팅 기준', '가격', '브랜드·종류', '비고', '구매처'].forEach(function (n, i) { var c = el('th', i === 0 ? 'c-name' : (i === 2 ? 'c-price' : null), n); hr.append(c); });
     th.append(hr); tb.append(th);
     cats.filter(function (c) { return F.tool === 'all' || F.tool === c; }).forEach(function (c) {
       var list = S.tools.filter(function (t) { return t.category === c; });
-      var body = el('tbody'), gr = el('tr', 'tgrow'), gc = el('td'); gc.colSpan = admin ? 8 : 7;
+      var body = el('tbody'), gr = el('tr', 'tgrow'), gc = el('td'); gc.colSpan = 7;
       var gl = el('div', 'tgl'); gl.append(el('b', null, c), el('span', null, list.length + '개 · 소계 ' + won(list.reduce(function (a, t) { return a + toolPrice(t); }, 0)))); gc.append(gl); gr.append(gc); body.append(gr);
       list.forEach(function (t) {
         var parts = (t.parts || []).length ? t.parts : [{ name: '', price: null }], n = parts.length;
@@ -474,6 +474,7 @@
             var nm = el('div'); nm.append(el('div', null, t.name));
             var ml = (t.links || []).filter(function (l) { return safeUrl(l.url) && /^https:/.test(l.url); });
             if (ml.length) { var mw = el('div', 'mlinks'); ml.forEach(function (l) { var a = el('a', 'tlink', (l.label || '구매') + ' ↗'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; mw.append(a); }); nm.append(mw); }
+            if (admin) { var ed = el('button', 'tedit tedit-s', '✎ 수정'); ed.type = 'button'; ed.onclick = function () { openTool(t); }; nm.append(ed); }
             cell('c-name', nm, n);
           }
           cell('c-pick', p.name || ''); cell('c-price', p.price ? won(p.price) : '');
@@ -483,11 +484,10 @@
             var shop = el('div', 'c-shopin'); if (t.shop) shop.append(el('span', null, t.shop));
             (t.links || []).filter(function (l) { return safeUrl(l.url) && /^https:/.test(l.url); }).forEach(function (l) { var a = el('a', 'tlink', (l.label || '구매 링크') + ' ↗'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; shop.append(a); });
             cell('c-shop', shop, n);
-            if (admin) { var e = el('button', 'tedit', '수정'); e.type = 'button'; e.onclick = function () { openTool(t); }; cell('c-edit', e, n); }
           }
           body.append(tr);
         });
-        if (n > 1) { var st = el('tr', 'tsub'); st.append(el('td', 'c-chk')); var sc = el('td', 'c-name'); st.append(sc); var s1 = el('td', 'c-pick', '합계'); var s2 = el('td', 'c-price', won(toolPrice(t))); st.append(s1, s2); var rest = el('td'); rest.colSpan = admin ? 4 : 3; st.append(rest); body.append(st);
+        if (n > 1) { var st = el('tr', 'tsub'); st.append(el('td', 'c-chk')); var sc = el('td', 'c-name'); st.append(sc); var s1 = el('td', 'c-pick', '합계'); var s2 = el('td', 'c-price', won(toolPrice(t))); st.append(s1, s2); var rest = el('td'); rest.colSpan = 3; st.append(rest); body.append(st);
           body.lastChild.previousSibling.className = ''; }
       });
       tb.append(body);
