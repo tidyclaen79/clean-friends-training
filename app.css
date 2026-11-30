@@ -423,3 +423,9 @@ a.man:hover{border-color:var(--teal)}
 .mdet .tedit{justify-self:end}
 @media (max-width:959px){.tbar{bottom:calc(62px + env(safe-area-inset-bottom))}}
 .tedit-s{display:block;margin-top:6px;padding:2px 8px;font-size:11px;color:var(--teal);border-color:#CFEFEA;background:var(--mint-bg)}
+.mot-host{display:block;margin-top:8px}
+#v-mot .back{margin-bottom:4px}
+.mangrp{grid-column:1/-1;margin:14px 0 0;font-size:14px;font-weight:900;color:var(--navy)}
+.mangrp:first-child{margin-top:0}
+#motCrumb{margin:2px 0 0;font-weight:700}
+.man .tag{justify-self:start;width:max-content}

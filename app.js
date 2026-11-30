@@ -131,13 +131,13 @@
   /* ---------- 라우팅 ---------- */
   function route() {
     var h = (location.hash || '#home').slice(1) || 'home';
-    var key = h, arg = null, m = h.match(/^(model|post|manual)-(.+)$/) || h.match(/^(errors)\/(.+)$/);
+    var key = h, arg = null, m = h.match(/^(model|post|manual)-(.+)$/) || h.match(/^(errors|mot)\/(.+)$/);
     if (m) { key = m[1]; arg = m[2]; }
     if (key === 'admin' && !(S.profile && S.profile.is_admin)) key = 'home';
     document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('on'); });
     var sec = document.getElementById('v-' + key) || document.getElementById('v-home');
     sec.classList.add('on');
-    var nav = { model: 'models', post: 'tips', manual: 'manuals', search: '' }[key]; if (nav === undefined) nav = key;
+    var nav = { model: 'models', post: 'tips', manual: 'manuals', mot: 'manuals', search: '' }[key]; if (nav === undefined) nav = key;
     document.querySelectorAll('[data-v]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-v') === nav); });
     if (!S.loaded && key !== 'home' && key !== 'admin') { var box = sec.querySelector('.detail,.models,.posts,.mans,.result'); if (box) { box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…')); } }
     else {
@@ -148,6 +148,7 @@
       if (key === 'post') renderPost(arg);
       if (key === 'manuals') renderManuals();
       if (key === 'tools') renderTools();
+      if (key === 'mot') renderMot(arg);
       if (key === 'manual') renderManual(arg);
       if (key === 'errors') renderErrors(arg ? decodeURIComponent(arg) : null);
     }
@@ -163,7 +164,7 @@
     tools: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h18v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M8 9V6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v3M3 13h18"/></svg>',
     errors: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>'
   };
-  function counts() { return { models: S.models.length, posts: S.posts.length, manuals: S.manuals.length + 1, tools: S.tools.length, codes: S.codes.length }; }
+  function counts() { return { models: S.models.length, posts: S.posts.length, manuals: S.manuals.length + MOT_PARTS.length, tools: S.tools.length, codes: S.codes.length }; }
   function renderCounts() {
     var c = counts();
     document.querySelectorAll('[data-count]').forEach(function (n) { n.textContent = S.loaded ? c[n.getAttribute('data-count')] : ''; });
@@ -380,6 +381,78 @@
     btn.disabled = false;
   });
 
+  var MOT_PARTS = [
+    { g: '기본 자세', id: 'promise', t: '우리의 약속', d: '보여주기식 청소 거부, 고객과의 친밀함' },
+    { g: '기본 자세', id: 'mot', t: 'MOT 6대 원칙', d: '고객을 만나는 순간마다 지킬 6가지' },
+    { g: '기본 자세', id: 'dress', t: '복장·용모 규정', d: '유니폼, 양말, 장화 · 체크리스트' },
+    { g: '상담부터 방문 전까지', id: 'step1', t: 'STEP 1 상담·예약', d: '전화상담 · 온라인 예약 멘트' },
+    { g: '상담부터 방문 전까지', id: 'step2', t: 'STEP 2 기사 배정·사전 크로스체크', d: '예약 확인, 모델·환경 점검' },
+    { g: '상담부터 방문 전까지', id: 'step3', t: 'STEP 3 방문 전날·당일 연락', d: '알림톡 · 도착 연락' },
+    { g: '현장 작업', id: 'step4', t: 'STEP 4 세탁기 현장 프로세스', d: '도착부터 테스트·퇴실까지 · 부품 설명 멘트' },
+    { g: '현장 작업', id: 'step5', t: 'STEP 5 에어컨 현장 프로세스', d: '테스트·보양·LG 브라켓·냄새 안내' },
+    { g: '운영·제도', id: 'calendar', t: '캘린더 사용법', d: '일정 확인, 결제 입력, 정산' },
+    { g: '운영·제도', id: 'review', t: '리뷰적립금', d: '네이버 영수증 리뷰 안내와 적립' },
+    { g: '운영·제도', id: 'award', t: '만족도 1위 포상', d: '평가 항목과 포상 기준' },
+    { g: '운영·제도', id: 'faq', t: '자주 묻는 질문', d: '현장에서 자주 받는 질문 정리' }
+  ];
+  /* ---------- MOT 매뉴얼 (센터 안에서 보기) ---------- */
+  var motState = { loaded: false, loading: null };
+  function motTop() { var t = document.querySelector('.top'); return t ? t.getBoundingClientRect().height : 64; }
+  async function renderMot(part) {
+    $('#motBack').onclick = function () { location.hash = 'manuals'; };
+    var host = $('#motHost');
+    if (motState.loaded) { showMotPart(part); return; }
+    if (!motState.loading) motState.loading = (async function () {
+      var root = host.shadowRoot || host.attachShadow({ mode: 'open' });
+      root.innerHTML = '<p style="padding:24px;color:#5B6B7A">불러오는 중…</p>';
+      try {
+        var res = await fetch('/mot/content.html', { cache: 'no-cache' }); if (!res.ok) throw new Error(res.status);
+        var doc = new DOMParser().parseFromString(await res.text(), 'text/html');
+        var css = Array.prototype.map.call(doc.querySelectorAll('style'), function (s) { return s.textContent; }).join('\n')
+          .replace(/:root/g, ':host').replace(/(^|[}\s,])html\s*\{/g, '$1:host{').replace(/(^|[}\s,])body\s*\{/g, '$1.motbody{');
+        css += '\n:host{display:block}.motbody{background:transparent}.hero{border-radius:18px;padding:28px 22px 26px}.hero .brand{display:none}' +
+          '.chipnav{top:var(--hdr,64px);border-radius:0 0 12px 12px}.wrap{padding:16px 0 40px}.side{display:none!important}@media (min-width:1000px){.wrap{grid-template-columns:1fr}}' +
+          '.lb{position:fixed;inset:0;z-index:90}' +
+          '.motpn{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}.motpn .pn{display:block;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-decoration:none;color:var(--navy)}.motpn .next{text-align:right}.motpn small{display:block;color:var(--teal);font-weight:800;font-size:12px}.motpn b{font-size:14px;line-height:1.4}.sec[hidden],.hero[hidden],.chipnav[hidden]{display:none!important}';
+        doc.querySelectorAll('img').forEach(function (i) { var a = i.getAttribute('src') || ''; if (/^img\//.test(a)) i.setAttribute('src', '/mot/' + a); i.setAttribute('loading', 'lazy'); });
+        var body = doc.body; Array.prototype.slice.call(body.querySelectorAll('script')).forEach(function (x) { x.remove(); });
+        Array.prototype.slice.call(body.children).forEach(function (c) { if (c.tagName === 'A' && c.getAttribute('href') === '/') c.remove(); });
+        root.innerHTML = '';
+        var st = document.createElement('style'); st.textContent = css; root.append(st);
+        var wrapEl = document.createElement('div'); wrapEl.className = 'motbody';
+        while (body.firstChild) wrapEl.append(body.firstChild);
+        root.append(wrapEl);
+        // 목차 링크: 주소(#)를 바꾸지 않고 그 위치로 스크롤
+        root.addEventListener('click', function (e) {
+          var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a) return;
+          var t = root.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+          e.preventDefault(); var nav = root.querySelector('.chipnav');
+          var off = motTop() + (nav ? nav.getBoundingClientRect().height : 0) + 8;
+          window.scrollTo({ top: t.getBoundingClientRect().top + window.scrollY - off, behavior: 'smooth' });
+        });
+        var lb = root.getElementById('lb'), im = root.getElementById('lbimg');
+        root.querySelectorAll('[data-zoom]').forEach(function (b) { b.addEventListener('click', function () { var s = b.querySelector('img'); im.src = s.src; im.alt = s.alt; lb.classList.add('on'); }); });
+        if (lb) lb.addEventListener('click', function () { lb.classList.remove('on'); });
+        root.querySelectorAll('.copy').forEach(function (b) { b.addEventListener('click', function () { var t = b.getAttribute('data-copy'); try { navigator.clipboard.writeText(t).then(function () { b.textContent = '복사됐어요'; setTimeout(function () { b.textContent = '문자 복사하기'; }, 1500); }, function () { b.textContent = '복사 실패: 길게 눌러 직접 복사해 주세요'; }); } catch (err) { b.textContent = '복사 실패: 길게 눌러 직접 복사해 주세요'; } }); });
+        motState.loaded = true;
+      } catch (err) { root.innerHTML = '<p style="padding:24px;color:#D64545">MOT 매뉴얼을 불러오지 못했어요. 새로고침해 주세요.</p>'; motState.loading = null; }
+    })();
+    await motState.loading; if (motState.loaded) showMotPart(part);
+  }
+  function showMotPart(part) {
+    var host = $('#motHost'), root = host.shadowRoot; if (!root) return;
+    var idx = MOT_PARTS.findIndex(function (p) { return p.id === part; }); if (idx < 0) idx = 0;
+    var cur = MOT_PARTS[idx];
+    root.querySelectorAll('.sec').forEach(function (sc) { sc.hidden = sc.id !== cur.id; });
+    var hero = root.querySelector('.hero'), nav = root.querySelector('.chipnav'); if (hero) hero.hidden = true; if (nav) nav.hidden = true;
+    var pn = root.getElementById('motPN'); if (!pn) { pn = document.createElement('div'); pn.id = 'motPN'; pn.className = 'motpn'; var mainEl = root.querySelector('main'); (mainEl || root).append(pn); }
+    pn.textContent = '';
+    var prev = MOT_PARTS[idx - 1], next = MOT_PARTS[idx + 1];
+    function btn(p, dir) { var a = document.createElement('a'); a.href = '/#mot/' + p.id; a.className = 'pn ' + dir; a.innerHTML = '<small>' + (dir === 'prev' ? '← 이전' : '다음 →') + '</small>'; var b = document.createElement('b'); b.textContent = p.t; a.append(b); a.onclick = function (e) { e.preventDefault(); location.hash = 'mot/' + p.id; }; return a; }
+    if (prev) pn.append(btn(prev, 'prev')); else pn.append(document.createElement('span'));
+    if (next) pn.append(btn(next, 'next'));
+    $('#motCrumb').textContent = cur.g + ' · ' + (idx + 1) + ' / ' + MOT_PARTS.length;
+  }
   /* ---------- 필요 공구 ---------- */
   function won(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
   function toolPrice(t) { return (t.parts || []).reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0); }
@@ -552,8 +625,13 @@
   /* ---------- 매뉴얼·공구 ---------- */
   function renderManuals() {
     var m = $('#mans'); m.textContent = '';
-    var mot = el('a', 'man'); mot.href = '/mot/';
-    mot.append(el('span', 'tag ok', '필수'), el('h3', null, '클리닝 MOT 매뉴얼'), el('p', null, '상담부터 퇴실까지 고객 응대 표준 · 멘트 · 체크리스트')); m.append(mot);
+    var lastG = null;
+    MOT_PARTS.forEach(function (p, i) {
+      if (p.g !== lastG) { lastG = p.g; m.append(el('h3', 'mangrp', p.g)); }
+      var a = el('a', 'man'); a.href = '#mot/' + p.id;
+      a.append(el('span', 'tag ' + (i < 8 ? 'ok' : ''), i < 8 ? 'MOT 필수' : 'MOT'), el('h3', null, p.t), el('p', null, p.d)); m.append(a);
+    });
+    if (S.manuals.length) m.append(el('h3', 'mangrp', '기타 매뉴얼'));
     S.manuals.forEach(function (x) { var a = el('a', 'man'); a.href = '#manual-' + x.id; a.append(el('h3', null, x.title), el('p', null, String(x.content || '').split('\n')[0].slice(0, 80))); m.append(a); });
   }
   function renderManual(id) {

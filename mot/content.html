@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>깔끔한친구들 클리닝 MOT 매뉴얼</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* 레이아웃: 네이비 헤더 + 왼쪽 STEP 목차(데스크톱) / 상단 칩 목차(모바일) + 흰 카드 본문 */
+  --navy:#0B2540;
+  --navy-2:#12365B;
+  --teal:#13B5A6;
+  --mint:#2EC9BB;
+  --mint-bg:#F1FBF9;
+  --ink:#1B2733;
+  --muted:#5B6B7A;
+  --line:#E2EAEF;
+  --paper:#FFFFFF;
+  --page:#F5F8FA;
+  --warn:#D64545;
+  --warn-bg:#FFF3F2;
+  --font:"Pretendard","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--page);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.7;word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:var(--teal)}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--mint);outline-offset:2px}
+img{max-width:100%;display:block}
+h1,h2,h3{text-wrap:balance;line-height:1.3;margin:0}
+
+/* 헤더 */
+.hero{background:var(--navy);color:#fff;padding:40px 20px 36px}
+.hero-inner{max-width:1120px;margin:0 auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:rgba(255,255,255,.86)}
+.brand .dot{width:10px;height:10px;border-radius:50%;background:var(--mint)}
+.hero .tag{margin-top:22px;color:var(--mint);font-weight:700;letter-spacing:.02em}
+.hero h1{font-size:clamp(28px,5vw,44px);font-weight:900;margin-top:6px}
+.hero p{max-width:640px;color:rgba(255,255,255,.78);margin:12px 0 0}
+.hero .stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.hero .stats span{border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:6px 14px;font-size:14px;color:rgba(255,255,255,.9)}
+
+/* 모바일 상단 칩 목차 */
+.chipnav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.chipnav ul{list-style:none;margin:0 auto;padding:10px 16px;display:flex;gap:8px;overflow-x:auto;max-width:1120px;scrollbar-width:none}
+.chipnav a{display:block;white-space:nowrap;text-decoration:none;color:var(--navy);font-weight:700;font-size:14px;padding:7px 14px;border-radius:999px;background:var(--mint-bg);border:1px solid #D3F0EC}
+.chipnav a:hover{background:var(--teal);color:#fff;border-color:var(--teal)}
+
+.wrap{max-width:1120px;margin:0 auto;padding:24px 16px 80px;display:grid;gap:24px}
+main{display:grid;gap:24px;min-width:0}
+
+/* 섹션 카드 */
+.sec{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:28px 24px;display:grid;gap:18px;min-width:0}
+.sec-head{display:grid;gap:6px}
+.step{display:inline-flex;align-items:center;gap:8px;font-weight:900;font-size:13px;color:var(--teal);letter-spacing:.04em}
+.step b{background:var(--navy);color:#fff;border-radius:6px;padding:2px 8px;font-size:12px}
+.sec h2{font-size:clamp(22px,3.2vw,28px);font-weight:900;color:var(--navy)}
+.lead{color:var(--muted);max-width:68ch;margin:0}
+.lead strong{color:var(--ink)}
+h3{font-size:18px;font-weight:700;color:var(--navy);display:flex;align-items:center;gap:10px;padding-top:6px}
+h3 .no{flex:none;width:28px;height:28px;border-radius:50%;background:var(--teal);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:900}
+h4{margin:4px 0 0;font-size:16px;font-weight:700;color:var(--ink)}
+p{margin:0}
+.sub{display:grid;gap:12px;min-width:0}
+
+/* 흐름 */
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;padding:0;list-style:none}
+.flow li{background:var(--mint-bg);color:var(--navy);font-weight:700;font-size:14px;border-radius:8px;padding:6px 10px}
+.flow li.key{background:var(--teal);color:#fff}
+.flow li+li::before{content:"→";color:var(--teal);margin-right:6px;font-weight:700}
+.flow li.key+li::before,.flow li+li.key::before{color:var(--teal)}
+
+/* 목록 */
+ul.dots,ol.nums{margin:0;padding-left:1.3em;display:grid;gap:8px}
+ul.dots li::marker{color:var(--teal)}
+ol.nums li::marker{color:var(--teal);font-weight:700}
+ul.dots ul{margin-top:6px;padding-left:1.1em;display:grid;gap:4px;color:var(--muted)}
+
+/* 멘트 */
+.say{background:var(--mint-bg);border-left:4px solid var(--teal);border-radius:0 12px 12px 0;padding:12px 16px;display:grid;gap:4px}
+.say .lbl{font-size:12px;font-weight:900;color:var(--teal);letter-spacing:.06em}
+.say p{color:var(--ink)}
+.say .ctx{color:var(--muted);font-size:14px}
+.say-list{display:grid;gap:10px}
+
+/* 주의 */
+.warn{background:var(--warn-bg);border:1px solid #F6CFCC;border-radius:12px;padding:12px 16px;display:flex;gap:10px;align-items:flex-start}
+.warn .badge{flex:none;background:var(--warn);color:#fff;font-weight:900;font-size:12px;border-radius:6px;padding:2px 8px;margin-top:3px}
+.warn p{color:#5A1F1F}
+.ok{background:var(--navy);color:#fff;border-radius:12px;padding:14px 18px}
+.ok strong{color:var(--mint)}
+
+/* 체크리스트 */
+.check{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.check label{display:flex;gap:12px;align-items:flex-start;padding:10px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#fff}
+.check input{appearance:none;flex:none;width:22px;height:22px;border:2px solid #B7C6D1;border-radius:6px;margin:2px 0 0;display:grid;place-items:center;cursor:pointer;background:#fff}
+.check input:checked{background:var(--teal);border-color:var(--teal)}
+.check input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.check input:checked+span{color:var(--muted);text-decoration:line-through}
+
+/* 표 */
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th{background:var(--navy);color:#fff;text-align:left;font-weight:700;padding:10px 14px;white-space:nowrap}
+td{padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
+tr:nth-child(even) td{background:#FAFCFD}
+td:first-child{font-weight:700;color:var(--navy);min-width:7.5em}
+.num td{font-variant-numeric:tabular-nums}
+.num td:first-child{min-width:5em}
+details.more summary{cursor:pointer;font-weight:700;color:var(--teal);padding:6px 0}
+
+/* 대화 스크립트 */
+.chat{display:grid;gap:10px;background:var(--page);border-radius:14px;padding:16px}
+.msg{max-width:min(85%,560px);padding:10px 14px;border-radius:14px;display:grid;gap:2px}
+.msg small{font-size:12px;font-weight:700}
+.msg.c{background:#fff;border:1px solid var(--line);justify-self:start;border-top-left-radius:4px}
+.msg.c small{color:var(--muted)}
+.msg.a{background:var(--navy);color:#fff;justify-self:end;border-top-right-radius:4px}
+.msg.a small{color:var(--mint)}
+.msg.a mark{background:var(--mint);color:var(--navy);border-radius:4px;padding:0 4px;font-weight:700}
+
+/* 가격 카드 */
+.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.price div{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.price small{display:block;color:var(--muted);font-size:13px}
+.price b{font-size:22px;color:var(--navy);font-variant-numeric:tabular-nums}
+.price .hl{border-color:var(--teal);background:var(--mint-bg)}
+
+/* 사진 */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.gallery.two{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.gallery.wide{grid-template-columns:1fr}
+figure{margin:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+figure button{all:unset;cursor:zoom-in;display:block}
+figure img{width:100%;aspect-ratio:4/3;object-fit:cover;background:#EEF3F6}
+.gallery.tall img{aspect-ratio:3/4;object-fit:contain;background:#F2F5F7}
+.gallery.wide img{aspect-ratio:auto;object-fit:contain}
+.gallery.long{grid-template-columns:repeat(auto-fill,minmax(260px,420px))}
+.gallery.long img{aspect-ratio:auto;object-fit:contain}
+.copy{justify-self:start;font:inherit;font-weight:700;font-size:14px;color:#fff;background:var(--teal);border:0;border-radius:10px;padding:9px 16px;cursor:pointer}
+.copy:hover{background:var(--navy)}
+.prize{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff;border-radius:16px;padding:22px 24px;display:grid;gap:8px}
+.prize small{display:block;color:var(--mint);font-weight:700}
+.prize b{font-size:clamp(28px,5vw,40px);font-weight:900;font-variant-numeric:tabular-nums}
+.prize p{color:rgba(255,255,255,.82);max-width:60ch}
+
+.gallery.phone{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.gallery.phone img{aspect-ratio:9/17;object-fit:contain}
+.gallery.kakao{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}
+.gallery.kakao img{aspect-ratio:3/4;object-fit:contain;background:#B2C7DA}
+#calendar .gallery{grid-template-columns:repeat(auto-fill,minmax(170px,240px))}
+#calendar .gallery img{aspect-ratio:9/17;object-fit:contain}
+figcaption{font-size:14px;color:var(--muted);padding:8px 12px}
+.lb{position:fixed;inset:0;background:rgba(7,20,34,.9);display:none;align-items:center;justify-content:center;padding:20px;z-index:50;cursor:zoom-out}
+.lb.on{display:flex}
+.lb img{max-height:92%;width:auto;border-radius:8px}
+
+/* 2열 */
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:8px;background:#fff}
+.card h4{margin:0;color:var(--navy)}
+blockquote.sms{margin:0;background:#FFFBEA;border:1px solid #F1E3A6;border-radius:12px;padding:14px 16px;white-space:pre-line}
+
+footer{max-width:1120px;margin:0 auto;padding:0 16px 40px;color:var(--muted);font-size:14px}
+footer strong{color:var(--navy)}
+
+@media (min-width:1000px){
+  .wrap{grid-template-columns:220px 1fr;align-items:start}
+  .side{position:sticky;top:76px;display:grid;gap:4px}
+  .side a{text-decoration:none;color:var(--muted);font-weight:500;font-size:14px;padding:7px 12px;border-radius:8px}
+  .side a:hover{background:#fff;color:var(--navy)}
+  .side .t{font-size:12px;font-weight:900;color:var(--teal);letter-spacing:.06em;padding:0 12px 6px}
+  .sec{padding:32px 36px}
+}
+@media (max-width:999px){.side{display:none}}
+@media (max-width:420px){.sec{padding:22px 16px}.msg{max-width:92%}}
+.policy{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#fff;display:grid}
+.policy-head{background:var(--navy);color:#fff;padding:16px 20px;display:grid;gap:2px}
+.policy-tag{color:var(--mint);font-weight:700;font-size:13px;letter-spacing:.02em}
+.policy-head h4{margin:0;color:#fff;font-size:20px;font-weight:900}
+.policy-rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;padding:16px 20px 4px}
+.policy-rules div{display:flex;gap:12px;align-items:center;background:var(--mint-bg);border-radius:12px;padding:12px 14px}
+.policy-rules b{font-size:22px;font-weight:900;color:var(--teal);white-space:nowrap}
+.policy-rules .end{background:var(--warn-bg)}
+.policy-rules .end b{color:var(--warn)}
+.policy-rules span{font-size:14px;color:var(--ink);line-height:1.5}
+.policy-tbl{padding:12px 20px;overflow-x:auto}
+.policy table{border-collapse:separate;border-spacing:4px;width:100%;font-size:14px;min-width:520px}
+.policy th{background:var(--navy-2);color:#fff;padding:8px 6px;text-align:center;border-radius:6px;white-space:nowrap}
+.policy td{padding:9px 6px;text-align:center;border-radius:6px;background:#F5F8FA;border:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+.policy td:first-child{font-weight:900;color:var(--navy);background:#E9F0F5;min-width:0}
+.policy td:nth-child(2){color:var(--muted);font-size:13px;background:#fff;border:1px solid var(--line)}
+.policy td.f{background:var(--teal);color:#fff;font-weight:700}
+.policy td.p{background:#EEF1F4;color:#9AA7B3}
+.policy tr.last td.all{background:var(--warn-bg);color:var(--warn);font-weight:900}
+.policy tr:nth-child(even) td{background-image:none}
+.policy-how{margin:0;padding:4px 20px 18px;font-size:14px;color:var(--muted)}
+.chip{display:inline-block;border-radius:6px;padding:0 8px;font-weight:700;font-size:13px}
+.chip.f{background:var(--teal);color:#fff}
+.claim{display:block;margin-top:6px;color:var(--warn);font-size:13px;line-height:1.55}
+.claim b{font-weight:900}
+</style>
+</head>
+<body><a href="/" style="position:fixed;left:12px;bottom:12px;z-index:9999;background:#111;color:#fff;padding:9px 14px;border-radius:999px;font:600 14px sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25)">← 교육센터</a>
+
+<header class="hero">
+  <div class="hero-inner">
+    <div class="brand"><span class="dot"></span>깔끔한친구들 · 교육용</div>
+    <div class="tag">깐깐하게, 꼼꼼하게</div>
+    <h1>클리닝 MOT 매뉴얼</h1>
+    <p>우리 가족이 쓰는 가전이라는 마음으로 일합니다. 상담부터 퇴실까지, 고객을 만나는 모든 순간의 기준입니다.</p>
+    <div class="stats"><span>세탁기 · 에어컨</span><span>STEP 1~5</span><span>무상 A/S 3개월</span></div>
+  </div>
+</header>
+
+<nav class="chipnav" aria-label="매뉴얼 목차">
+  <ul>
+    <li><a href="#promise">약속</a></li>
+    <li><a href="#mot">MOT 원칙</a></li>
+    <li><a href="#dress">복장</a></li>
+    <li><a href="#step1">1 상담</a></li>
+    <li><a href="#step2">2 사전체크</a></li>
+    <li><a href="#step3">3 방문 연락</a></li>
+    <li><a href="#step4">4 세탁기</a></li>
+    <li><a href="#step5">5 에어컨</a></li>
+    <li><a href="#calendar">캘린더</a></li>
+    <li><a href="#review">리뷰적립금</a></li>
+    <li><a href="#award">1위 포상</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+</nav>
+
+<div class="wrap">
+  <aside class="side" aria-label="목차">
+    <div class="t">목차</div>
+    <a href="#promise">우리의 약속</a>
+    <a href="#mot">MOT 6대 원칙</a>
+    <a href="#dress">복장·용모 규정</a>
+    <a href="#step1">STEP 1. 상담·예약</a>
+    <a href="#step2">STEP 2. 사전 크로스체크</a>
+    <a href="#step3">STEP 3. 방문 전날·당일</a>
+    <a href="#step4">STEP 4. 세탁기 현장</a>
+    <a href="#step5">STEP 5. 에어컨 현장</a>
+    <a href="#calendar">캘린더 사용법</a>
+    <a href="#review">리뷰적립금</a>
+    <a href="#award">만족도 1위 포상</a>
+    <a href="#faq">자주 묻는 질문</a>
+  </aside>
+
+<main>
+
+<!-- 약속 -->
+<section class="sec" id="promise">
+  <div class="sec-head">
+    <span class="step">BRAND</span>
+    <h2>우리의 약속</h2>
+  </div>
+  <p class="lead">깔끔한친구들은 <strong>보여주기식 분해청소를 거부합니다.</strong> 시간이 걸려도, 번거로워도 안 보이는 곳까지 완벽하게 청소합니다. 그리고 고객에게는 "든든한 아들, 믿을 수 있는 친구"가 됩니다.</p>
+  <p class="lead">정석 서비스 매뉴얼보다 더 좋은 서비스는 <strong>고객과의 친밀함</strong>입니다. 이 매뉴얼은 그 친밀함을 모든 기사가 똑같이 전달하기 위한 기준입니다.</p>
+  <div class="ok">우리가 듣고 싶은 한마디 &nbsp;<strong>"이 친구들 꼼꼼하게 잘하네"</strong></div>
+
+  <div class="sub">
+    <h3>고객에게 약속한 6가지 · 현장에서 지키는 방법</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>홈페이지 약속</th><th>현장에서 지키는 방법</th></tr></thead>
+      <tbody>
+        <tr><td>외주 없는 본사 직영</td><td>본사 소속 기사로서 복장·멘트·태도를 매뉴얼대로 통일</td></tr>
+        <tr><td>부품까지 완전 분해</td><td>분해 가능한 부품은 끝까지 분해, 불가 부품은 이유를 설명</td></tr>
+        <tr><td>추가요금 없는 가격 정찰제</td><td>추가 작업은 반드시 <strong>작업 전</strong> 가격 안내 후 고객 동의</td></tr>
+        <tr><td>영업배상책임보험 가입</td><td>파손 위험 작업은 고객 확인 후 진행, 무리한 힘 금지</td></tr>
+        <tr><td>자체 교육장·연구소 운영</td><td>매뉴얼 숙지, 모르는 상황은 본사에 바로 확인</td></tr>
+        <tr><td>친환경 세척 + 피톤치드 살균</td><td>정해진 세척제만 사용, 세척 과정 설명</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="sub">
+    <h3>이 매뉴얼 보는 법</h3>
+    <div class="cols">
+      <div class="card"><h4>STEP 1~5</h4><p>고객 응대는 STEP 순서대로 진행됩니다.</p></div>
+      <div class="say"><span class="lbl">멘트</span><p>그대로 말하면 되는 대사입니다. 괄호 ( ) 안은 상황 설명입니다.</p></div>
+      <div class="warn"><span class="badge">주의</span><p>사고·AS로 이어질 수 있는 항목입니다. 반드시 지킵니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- MOT -->
+<section class="sec" id="mot">
+  <div class="sec-head">
+    <span class="step">BASIC</span>
+    <h2>MOT 6대 원칙</h2>
+    <p class="lead">고객을 만나는 모든 순간(MOT)에 아래 6가지를 지킵니다.</p>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>원칙</th><th>이렇게 합니다</th></tr></thead>
+    <tbody>
+      <tr><td>1. 고객 입장에서 생각하기</td><td>내 가족 집이라고 생각하고 말하고 움직입니다</td></tr>
+      <tr><td>2. 일어날 현상 미리 고지</td><td>소음, 소요시간, 안 지워지는 자국은 작업 전에 말합니다</td></tr>
+      <tr><td>3. 밝은 말투와 표정</td><td>첫인사와 퇴실 인사는 반드시 밝게</td></tr>
+      <tr><td>4. 정중한 자세·태도·말투</td><td>반말, 한숨, 고객 앞 휴대폰 사용 금지</td></tr>
+      <tr><td>5. 즉각적이고 자세한 안내</td><td>분해 후·세척 후 고객을 불러 상태를 보여주고 설명합니다</td></tr>
+      <tr><td>6. 거부감 없는 단정한 용모</td><td>아래 복장 규정을 지킵니다</td></tr>
+    </tbody>
+  </table></div>
+  <div class="warn"><span class="badge">주의</span><p><strong>오염도 흉보지 않기.</strong> "더럽다", "심하다"는 고객을 민망하게 합니다. 항상 "사용 기간에 비하면 평균적인 상태입니다", "세탁기 오염은 불가피하다"라고 말합니다. 고객이 주변에 청소의 필요성을 전하고, 소개로 이어집니다.</p></div>
+</section>
+
+<!-- 복장 -->
+<section class="sec" id="dress">
+  <div class="sec-head">
+    <span class="step">BASIC</span>
+    <h2>복장·용모 규정</h2>
+    <p class="lead">문을 열었을 때 첫인상이 곧 회사의 인상입니다. 출발 전 아래를 체크합니다.</p>
+  </div>
+  <ul class="check">
+    <li><label><input type="checkbox" id="d1"><span>유니폼 안에 속티 착용 (비침 방지)</span></label></li>
+    <li><label><input type="checkbox" id="d2"><span>턱수염 깔끔하게 면도</span></label></li>
+    <li><label><input type="checkbox" id="d3"><span>장식 없이 깔끔한 검정색 바지</span></label></li>
+    <li><label><input type="checkbox" id="d4"><span>발목까지 올라오는 검정 양말 (페이크삭스·흰 양말 금지)</span></label></li>
+    <li><label><input type="checkbox" id="d5"><span>머리가 깔끔하지 못하면 모자 착용</span></label></li>
+    <li><label><input type="checkbox" id="d7"><span><strong>맨발 절대 금지</strong>, 세척 시 장화 필수 착용</span></label></li>
+    <li><label><input type="checkbox" id="d6"><span>동계 유니폼 위 개인 점퍼 착용 가능, 입실 후 벗고 작업</span></label></li>
+  </ul>
+  <div class="gallery tall">
+    <figure><button type="button" data-zoom><img src="img/uniform_winter.jpg" alt="동계 유니폼 착용 예시"></button><figcaption>동계 복장 예시</figcaption></figure>
+    <figure><button type="button" data-zoom><img src="img/uniform_summer.jpg" alt="하계 유니폼 착용 예시"></button><figcaption>하계 복장 예시</figcaption></figure>
+  </div>
+</section>
+
+<!-- STEP 1 -->
+<section class="sec" id="step1">
+  <div class="sec-head">
+    <span class="step"><b>STEP 1</b>상담</span>
+    <h2>상담·예약</h2>
+    <p class="lead">추가금은 이 단계에서 전부 안내해 <strong>당일 추가금 0원</strong>을 지킵니다.</p>
+  </div>
+  <div class="cols">
+    <a class="card" href="#phone" style="text-decoration:none;color:inherit"><h4>① 전화상담</h4><p>확인 항목과 스크립트대로 상담</p></a>
+    <a class="card" href="#online" style="text-decoration:none;color:inherit"><h4>② 온라인 예약</h4><p>고객이 예약페이지에서 직접 예약, 즉시 확정</p></a>
+  </div>
+  <h3 id="phone">① 전화상담</h3>
+  <ol class="flow">
+    <li>품목</li><li>용량</li><li>모델명</li><li>설치 환경</li><li>일정</li><li>주소·사진</li>
+  </ol>
+
+  <div class="sub">
+    <h4>드럼세탁기 가격</h4>
+    <div class="price">
+      <div><small>드럼세탁기</small><b>16만원</b></div>
+      <div><small>상단 건조기 직렬 (2인 작업 +6만원)</small><b>22만원</b></div>
+      <div class="hl"><small>세탁기·건조기 세트</small><b>32만원</b></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h4>확인 항목</h4>
+    <ol class="nums">
+      <li><strong>품목</strong>: 통돌이인가요, 드럼인가요?</li>
+      <li><strong>용량과 가격</strong>: 드럼 16만원</li>
+      <li><strong>모델명</strong>: LG 17kg 이상은 세탁조 일체형(용착) 모델이 있어 필수 확인</li>
+      <li><strong>설치 환경</strong>: 건조기 직렬 설치 시 2인 작업 +6만원(총 22만원), 세탁기·건조기 세트 32만원</li>
+      <li><strong>일정</strong>: 선호 요일·시간대 확인 후 구체 시간 제안</li>
+      <li><strong>주소·공간 사진</strong>: 문자로 상세 주소와 제품 방향 공간 사진 요청</li>
+    </ol>
+  </div>
+
+  <div class="sub">
+    <h4>상담 스크립트 (드럼세탁기 예시)</h4>
+    <div class="chat">
+      <div class="msg c"><small>고객</small>안녕하세요. 세탁기 청소 의뢰하려고 하는데요.</div>
+      <div class="msg a"><small>상담원</small>네 안녕하세요. 세탁기는 통돌이인가요, 드럼인가요?</div>
+      <div class="msg c"><small>고객</small>드럼입니다.</div>
+      <div class="msg a"><small>상담원</small>네, 드럼세탁기는 <mark>16만원</mark>입니다. 제조사랑 용량이 어떻게 되실까요?</div>
+      <div class="msg c"><small>고객</small>LG 17kg입니다.</div>
+      <div class="msg a"><small>상담원</small>LG 17kg 이상은 내부 세탁조가 일체형인 모델이 있어서 모델명 확인이 필요합니다. 세탁기 문 열고 12시 방향 은색 스티커의 모델명 말씀해주시겠어요?</div>
+      <div class="msg c"><small>고객</small>F17xxx입니다.</div>
+      <div class="msg a"><small>상담원</small>분해청소 가능한 모델이세요. 혹시 위에 건조기 올려져 있을까요?</div>
+      <div class="msg c"><small>고객</small>네, 직렬로 설치돼 있어요.</div>
+      <div class="msg a"><small>상담원</small>그런 경우 건조기를 내리는 2인 작업이 필요해서 6만원이 추가돼 총 <mark>22만원</mark>입니다. 세탁기·건조기 세트로 같이 청소하시면 <mark>32만원</mark>입니다. 선호하시는 요일이나 시간대 있으세요?</div>
+      <div class="msg c"><small>고객</small>월·수·금 오전이 좋아요.</div>
+      <div class="msg a"><small>상담원</small>월요일 오전 9시 가능한데 괜찮으세요?</div>
+      <div class="msg c"><small>고객</small>네, 좋아요.</div>
+      <div class="msg a"><small>상담원</small>이 번호로 상세 주소 남겨주시면 00일 월요일 9시로 예약 확정해 드릴게요. 확정 문자의 안내사항도 한번 읽어봐 주세요.</div>
+      <div class="msg a"><small>상담원</small>그리고 시간 되실 때 작업 공간 확인을 위해 제품 방향으로 멀리서 찍은 사진 한 장 부탁드려요. 예약 당일에 연락드리겠습니다.</div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3 id="online">② 온라인 예약</h3>
+    <p>고객이 깔끔한친구들 예약페이지에서 직접 예약합니다. 신청과 동시에 예약이 확정되고 캘린더에 일정이 올라옵니다.</p>
+    <ol class="flow"><li>예약페이지</li><li>품목 선택</li><li>제품 종류</li><li>설치 형태</li><li>금액 확인</li><li class="key">고객정보·사진 첨부</li></ol>
+    <ol class="nums">
+      <li><strong>예약페이지 접속</strong>: 상품과 주소를 입력하는 첫 화면</li>
+      <li><strong>품목 선택</strong>: 에어컨 / 세탁기·건조기 → 제품 종류 → 설치 형태(건조기 상단 설치 여부) → 금액 확인</li>
+      <li><strong>고객정보 입력</strong>: 이름, 전화번호, 요청사항, <strong>환경 사진 첨부란(최대 5장)</strong></li>
+    </ol>
+    <div class="gallery tall phone">
+      <figure><button type="button" data-zoom><img src="img/o1_main.jpg" alt="예약페이지 첫 화면"></button><figcaption>1. 예약페이지 첫 화면</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/o2_category.jpg" alt="품목 선택"></button><figcaption>2-1. 품목 선택: 에어컨 / 세탁기·건조기</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/o3_type.jpg" alt="제품 종류 선택"></button><figcaption>2-2. 제품 종류: 통돌이·드럼·건조기·트윈워시</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/o4_install.jpg" alt="설치 형태 선택"></button><figcaption>2-3. 설치 형태: 단독 16만원 / 건조기 상단은 다음 단계</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/o5_cart.jpg" alt="선택한 상품과 합계"></button><figcaption>2-4. 드럼+건조기 세트 32만원, 2인 작업</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/o6_info.jpg" alt="고객정보 입력"></button><figcaption>3. 고객정보 입력과 환경 사진 첨부란</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3>③ 예약 후 고객이 받는 안내</h3>
+    <div class="ok">사전안내사항 링크 &nbsp;<a href="https://tidyclean.co.kr/notice" style="color:var(--mint);font-weight:700">https://tidyclean.co.kr/notice</a> <span style="color:rgba(255,255,255,.75);font-size:14px">(예약 직후 확정 알림톡에 함께 발송)</span></div>
+    <p>고객에게는 아래 순서로 카카오 알림톡이 자동 발송됩니다. 고객이 무엇을 받았는지 알고 응대합니다.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>시점</th><th>알림톡</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td>예약 직후</td><td>예약확정</td><td>방문 일시, 작업 상품, 합계, 주소, 차량번호, 사전안내사항</td></tr>
+        <tr><td>방문 하루 전</td><td>내일 방문 예정 안내</td><td>방문 일시, 차량번호, 도착시간 ±30분 변동 가능</td></tr>
+        <tr><td>방문 당일</td><td>오늘 방문 예정 안내</td><td>방문 시간, 차량번호, 사전안내사항</td></tr>
+        <tr><td>작업 후</td><td>만족도 조사</td><td>담당 작업자 이름과 평가 링크</td></tr>
+      </tbody>
+    </table></div>
+    <div class="gallery kakao">
+      <figure><button type="button" data-zoom><img src="img/k1_confirm.png" alt="예약확정 알림톡"></button><figcaption>예약확정</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/k2_daybefore.png" alt="하루 전 알림톡"></button><figcaption>하루 전</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/k3_today.png" alt="당일 알림톡"></button><figcaption>당일</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/k4_review.png" alt="만족도 조사 알림톡"></button><figcaption>작업 후 만족도 조사</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/k5_rate.png" alt="만족도 평가 페이지"></button><figcaption>평가 링크: 7항목 평가</figcaption></figure>
+    </div>
+    <div class="warn"><span class="badge">주의</span><p>만족도 평가 7항목(약속 시간, 보양, 분해 청소 결과, 뒷정리, 유의사항 안내, 복장·태도, 재이용 의향)이 곧 이 매뉴얼의 평가 기준입니다. 복장, 보양, 뒷정리, 안내 멘트를 빠짐없이 지킵니다.</p></div>
+  </div>
+</section>
+
+<!-- STEP 2 -->
+<section class="sec" id="step2">
+  <div class="sec-head">
+    <span class="step"><b>STEP 2</b>사전체크</span>
+    <h2>기사 배정·사전 크로스체크</h2>
+    <p class="lead">담당 기사는 캘린더에서 일정을 확인하고, <strong>제품 정보나 공간 사진이 없으면 직접 연락해 받습니다.</strong> 특히 드럼, 스탠드 에어컨, 천장형 에어컨(높이·차단기)은 반드시 확인합니다.</p>
+  </div>
+  <div class="warn"><span class="badge">주의</span><p>고객이 예약 시 사진을 첨부하면 캘린더에 일정과 함께 고객 사진이 올라옵니다. <strong>사진을 첨부하지 않았으면 반드시 크로스체크</strong>합니다.</p></div>
+  <div class="gallery tall two">
+    <figure><button type="button" data-zoom><img src="img/calendar_short.jpg" alt="깔끔한친구들 캘린더 일정 등록 화면, 주소와 연락처는 블러 처리"></button><figcaption>일반 예약: 깔끔한친구들 캘린더 일정 등록 완료 화면</figcaption></figure>
+    <figure><button type="button" data-zoom><img src="img/calendar_full.jpg" alt="캘린더 일정 전체 화면, 주소와 연락처는 블러 처리"></button><figcaption>캘린더 일정 전체 화면: 결제 정보, 작업 전·후 사진, 현장 한마디까지 입력</figcaption></figure>
+  </div>
+
+  <div class="sub">
+    <h3>품목별 사전 연락 멘트</h3>
+    <div class="cols">
+      <div class="card">
+        <h4>세탁기</h4>
+        <div class="say"><span class="lbl">멘트</span><p>"고객님 안녕하세요. 방문드릴 깔끔한친구들 담당 기사입니다. 최초 상담 때 세탁기 주변 공간 사진 보내주셨을까요?"</p></div>
+        <p><strong>보냈다고 하면</strong> · "네 감사합니다. 방문일에 뵙겠습니다."</p>
+        <p><strong>안 보냈다고 하면</strong> · "작업 공간 확인을 위해 제품 방향으로 멀리서 찍은 사진 부탁드립니다." <span style="color:var(--muted)">(사진 받은 후 공간·제품 체크)</span></p>
+      </div>
+      <div class="card">
+        <h4>드럼세탁기</h4>
+        <div class="say"><span class="lbl">멘트</span><p>"세탁기 위에 건조기 상단 설치 되어있으실까요?"</p></div>
+        <div class="say"><span class="lbl">없다고 하면</span><p>"감사합니다. 그래도 공간 확인을 위해 제품 주변이 모두 보이도록 멀리서 찍은 사진 한 장 부탁드리겠습니다."</p></div>
+        <div class="say"><span class="lbl">있다고 하면</span><p>"고객님, 건조기가 올라간 경우 내리는 작업으로 2인 출장이 필요하고 6만원 추가금액이 발생되십니다. 현재 예약하신 일정은 2인 출장이 어려워 다음주 월~금 중 편하신 일정 있으실까요?"</p></div>
+        <p class="ctx" style="color:var(--muted);font-size:14px">가격 안내 + 사진 요청 + 일정 조율을 함께 합니다.</p>
+      </div>
+      <div class="card">
+        <h4>스탠드 에어컨</h4>
+        <div class="say"><span class="lbl">멘트</span><p>"안녕하세요 고객님, OO일 작업 방문 전 미리 확인할 사항이 있어 연락드립니다. 에어컨 사진을 아직 못 받았는데 보내주시면 감사하겠습니다."</p></div>
+        <div class="say"><span class="lbl">프리미엄 모델일 때</span><p>"고객님, 사진 잘 받았구요. 해당 모델은 프리미엄 모델 무풍 3구라서 2만원 추가되십니다. 해당일에 뵙겠습니다. 감사합니다."</p></div>
+        <p style="color:var(--muted);font-size:14px">당사가 정해놓은 프리미엄 모델이면 추가 금액을 안내합니다.</p>
+      </div>
+      <div class="card">
+        <h4>천장형 4way</h4>
+        <div class="say"><span class="lbl">멘트</span><p>"안녕하세요 고객님, OO일 작업 방문 전 미리 확인할 사항이 있어 연락드립니다. 혹시 지면과 에어컨까지 높이가 대략 어느 정도인지 알 수 있을까요? <span class="ctx">(답변 후)</span> 감사합니다. 방문 전 에어컨 전원 차단기 위치 미리 확인 부탁드리겠습니다. 감사합니다."</p></div>
+        <p style="color:var(--muted);font-size:14px">업체의 경우 네이버 검색 후 사진으로 어느 정도 파악이 가능합니다.</p>
+      </div>
+      <div class="card">
+        <h4>천장형 1way</h4>
+        <div class="say"><span class="lbl">오피스텔·주상복합</span><p>"작업 시 에어컨 전원을 차단해야 하는데, 방재실에 연락해서 전원차단이 세대별로 가능한지, 방재실에서 차단해줘야 하는지 미리 확인 부탁드리겠습니다. 감사합니다."</p></div>
+        <div class="say"><span class="lbl">아파트 등</span><p>"두꺼비집 또는 전기분전함 위치 확인 미리 부탁드리고, 신발장 안에 있으면 미리 정리 부탁드리겠습니다. 감사합니다."</p></div>
+      </div>
+      <div class="card">
+        <h4>벽걸이</h4>
+        <div class="say"><span class="lbl">멘트</span><p>"에어컨 아래 치워주실 수 있는 물건들은 미리 이동 부탁드리겠습니다. 침대가 있으시면 침구류만 미리 이동 부탁드릴게요. 감사합니다."</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3>품목별 크로스체크</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>품목</th><th>확인할 것</th></tr></thead>
+      <tbody>
+        <tr><td>드럼세탁기</td><td>LG 17kg 이상 용착모델 여부(아래 표), 삼성 플렉스워시 여부, 건조기 직렬 설치 여부</td></tr>
+        <tr><td>좁은문 통과 설치</td><td>최소 문폭: 삼성 드럼 59cm·건조기 67cm / LG 드럼 59cm(구형 57cm)·건조기 66cm</td></tr>
+        <tr><td>스탠드 에어컨</td><td>일반·프리미엄 모델 구분, 업소용은 차단기 위치·on/off 가능 여부</td></tr>
+        <tr><td>천장형(1~2way, 4way)</td><td>천장 높이 3.4m 이상인지, 차단기 위치·on/off 가능 여부</td></tr>
+      </tbody>
+    </table></div>
+    <div class="ok">위 항목에 해당되면 <strong>본사와 연락해 일정 재조정 후 고객에게 안내</strong>합니다.</div>
+  </div>
+
+  <div class="sub">
+    <h3>LG 드럼세탁기 용착(세탁조 일체형) 모델·기간</h3>
+    <p class="lead">제조일이 아래 기간에 들면 분해가 불가합니다.</p>
+    <details class="more" open>
+      <summary>모델 29종 보기</summary>
+      <div class="tbl"><table class="num">
+        <thead><tr><th>시리즈</th><th>모델명</th><th>용착 기간</th></tr></thead>
+        <tbody>
+          <tr><td>TT</td><td>F19VBAT.AKOR</td><td>19.02~20.05</td></tr>
+          <tr><td>TT</td><td>F19VBT.AKOR</td><td>19.02~20.04</td></tr>
+          <tr><td>TT</td><td>F21KBT.AKOR</td><td>18.11~21.04</td></tr>
+          <tr><td>TT</td><td>F21VBT.AKOR</td><td>18.09~20.12</td></tr>
+          <tr><td>Victor2</td><td>F17VDATAKOR</td><td>18.11~19.01</td></tr>
+          <tr><td>Victor2</td><td>F17VDT.AKOR</td><td>18.11~19.03</td></tr>
+          <tr><td>Victor2</td><td>F17WDWF.AKOR</td><td>18.08~19.04</td></tr>
+          <tr><td>Victor2</td><td>F19VDAT.AKOR</td><td>19.03~20.09</td></tr>
+          <tr><td>Victor2</td><td>F19VDT.AKOR</td><td>19.03~20.05</td></tr>
+          <tr><td>Victor2</td><td>F19VDN.AKOR</td><td>19.03~20.05</td></tr>
+          <tr><td>Victor2</td><td>F21KDNS.AKOR</td><td>19.11~20.01</td></tr>
+          <tr><td>Victor2</td><td>F21KDT.AKOR</td><td>19.02~20.06</td></tr>
+          <tr><td>Victor2</td><td>F21KDZ.AKOR</td><td>20.01~20.05</td></tr>
+          <tr><td>Victor2</td><td>F21VDAT.AKOR</td><td>19.02~20.11</td></tr>
+          <tr><td>Victor2</td><td>F21VDN.AKOR</td><td>19.06~20.05</td></tr>
+          <tr><td>Victor2</td><td>F21VDT.AKOR</td><td>18.11~20.08</td></tr>
+          <tr><td>Victor2</td><td>F21VDV.AKOR</td><td>20.01~20.05</td></tr>
+          <tr><td>Victor2</td><td>F21VDZ.AKOR</td><td>19.12~20.06</td></tr>
+          <tr><td>Victor2</td><td>F21WDT.AKOR</td><td>19.02~20.06</td></tr>
+          <tr><td>Victor2</td><td>F21WDZ.AKOR</td><td>20.01~20.05</td></tr>
+          <tr><td>Victor2</td><td>F21VDD.AKOR</td><td>20.02~20.05</td></tr>
+          <tr><td>Victor2</td><td>F21WDD.AKOR</td><td>20.03~20.05</td></tr>
+          <tr><td>워시타워</td><td>F21EX.AKOR</td><td>20.05~20.05</td></tr>
+          <tr><td>워시타워</td><td>F21GX.AKOR</td><td>20.05~20.05</td></tr>
+          <tr><td>워시타워</td><td>F21KX.AKOR</td><td>19.12~20.05</td></tr>
+          <tr><td>워시타워</td><td>F21PX.AKOR</td><td>20.05~20.05</td></tr>
+          <tr><td>워시타워</td><td>F21WX.AKOR</td><td>20.03~20.05</td></tr>
+          <tr><td>기타</td><td>F24VDD</td><td>기간 확인 필요</td></tr>
+          <tr><td>기타</td><td>F24VDT</td><td>기간 확인 필요</td></tr>
+        </tbody>
+      </table></div>
+    </details>
+  </div>
+</section>
+
+<!-- STEP 3 -->
+<section class="sec" id="step3">
+  <div class="sec-head">
+    <span class="step"><b>STEP 3</b>방문 연락</span>
+    <h2>방문 전날·당일 연락</h2>
+    <p class="lead"><strong>출발 전 확인 전화는 반드시 합니다.</strong> 연락이 안 되는 경우에 대비하기 위해서입니다.</p>
+  </div>
+  <div class="sub">
+    <h3>당일 확인 전화</h3>
+    <div class="say"><span class="lbl">멘트</span><p>"안녕하세요, 깔끔한친구들입니다. 오늘 00시 00분 방문 예정인데 확인 차 전화드렸습니다. 네, 방문드리겠습니다. 감사합니다."</p></div>
+  </div>
+  <div class="sub">
+    <h3>늦어질 것 같을 때</h3>
+    <p>지연이 예상되면 <strong>지체 없이</strong> 다음 고객에게 알립니다.</p>
+    <div class="say"><span class="lbl">멘트</span><p>"안녕하세요, 깔끔한친구들입니다. 오늘 00시 00분 방문 예정인데, <span class="ctx">(상황 설명)</span> 앞 작업이 길어질 것 같아 전화드렸습니다. 최대 00분 정도 늦어질 것 같은데 괜찮으실까요? 죄송합니다. 출발 전에 정확한 시간 다시 안내드리겠습니다."</p></div>
+  </div>
+  <div class="sub">
+    <h3>일정 당기기 (동의 문자)</h3>
+    <p>보조 작업자가 구해지거나 일정이 빨리 끝날 것 같으면, <strong>전날 미리 동의</strong>를 구합니다. 동의하면 캘린더 제목에 <strong>"빠른일정제안가능"</strong> 문구를 붙여 일찍 방문 가능한 예약으로 표시합니다.</p>
+    <div class="cols">
+      <div class="card"><h4>전날 보내는 문자</h4><blockquote class="sms">안녕하세요 고객님, 내일 에어컨 청소 방문 예정인 [깔끔한친구들]입니다. 내일 보조 작업자를 구해서 약속 시간보다 일찍 방문할 수도 있을 것 같은데요, 몇 시라고 정확하게 말씀드리기는 어렵지만 약속한 일정보다 일찍 방문해도 괜찮으실까요? 괜찮으시면 '네', 기존 시간이 편하시면 '아니요'로 답장 주시면 됩니다!</blockquote></div>
+      <div class="card"><h4>이후 일정 고객에게 보내는 문자</h4><blockquote class="sms">안녕하세요 고객님! 에어컨청소 깔끔한친구들입니다. 일정 중 빈 시간이 생기면 예약일보다 일찍 방문 제안 연락을 드려도 될까요? 당일에 갑자기 전화드릴 수 있어서요. 기존 일정이 괜찮으시면 '아니요', 빠른 일정 제안이 괜찮으시면 '예'로 답장 주시면 됩니다!</blockquote></div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP 4 -->
+<section class="sec" id="step4">
+  <div class="sec-head">
+    <span class="step"><b>STEP 4</b>세탁기</span>
+    <h2>세탁기 클리닝 현장 프로세스</h2>
+    <p class="lead">고객에게 <strong>두 번(분해 후, 세척 후)</strong> 보여주는 것이 핵심입니다.</p>
+  </div>
+  <ol class="flow">
+    <li>도착</li><li>테스트</li><li>분해</li><li class="key">고객 확인</li><li>세척</li><li class="key">고객 확인</li><li>조립</li><li>테스트·정리</li><li>안내·퇴실</li>
+  </ol>
+
+  <div class="sub">
+    <h3><span class="no">1</span>도착·작업 안내</h3>
+    <ol class="nums">
+      <li>방문 전 필요한 장비를 한 번 더 확인합니다.</li>
+      <li>위치 확인 후 <strong>탈수를 돌려 테스트</strong>하고, 그동안 주변 물건 정리·보양·고압세척기 세팅을 합니다.</li>
+    </ol>
+    <div class="say-list">
+      <div class="say"><span class="lbl">멘트 · 도착</span><p>"안녕하세요 고객님, 세탁기는 어디에 있을까요?"</p></div>
+      <div class="say"><span class="lbl">멘트 · 화장실</span><p>"세척은 화장실에서 진행해야 하는데, 화장실 어디 사용하면 될까요?"</p></div>
+      <div class="say"><span class="lbl">멘트 · 작업 안내</span><p>"화장실과 주변 보양 후 작업 진행되구요, 분해가 끝나면 상태 설명 다시 해드릴게요. 작업은 00시간 정도 걸립니다."</p></div>
+      <div class="say"><span class="lbl">멘트 · 신생아가 있을 때</span><p>"세척이 시작되면 고압세척기 소음이 클 수 있어서, 그때 다시 말씀드릴게요."</p></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">2</span>화장실 보양</h3>
+    <ul class="dots">
+      <li>세면대 주변과 화장실 문 앞에 매트를 깔아 보양합니다.</li>
+      <li>바닥 타일이 인튜브 샤프트에 긁히기 쉬워 <strong>바닥 매트는 필수</strong>입니다.</li>
+      <li>수건, 샤워타월, 화장지는 젖지 않게 밖으로 옮깁니다.</li>
+    </ul>
+    <div class="warn"><span class="badge">주의</span><p>욕조 위에 인튜브를 올려 세척하면 기스가 납니다. 하지 않습니다.</p></div>
+    <div class="gallery">
+      <figure><button type="button" data-zoom><img src="img/bath_mat.jpg" alt="화장실 보양 매트"></button><figcaption>화장실 보양 매트</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/bath_door_mat.jpg" alt="화장실 앞 보양 매트"></button><figcaption>화장실 앞 보양 매트</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">3</span>제품 테스트</h3>
+    <ul class="dots">
+      <li>고속 회전 시 소음·진동이 있는지 봅니다.</li>
+      <li>버튼이 안 눌리는지, 스크래치·파손이 있는지 봅니다.</li>
+      <li>문제가 보이면 <strong>작업 전에</strong> 고객에게 알리고 진행합니다.</li>
+    </ul>
+    <h4>드럼 탈수 진동이 심할 때 (댐퍼 교체 안내)</h4>
+    <div class="say"><span class="lbl">멘트</span><p>"고객님, 탈수 때 진동이 심한 편이에요. 이런 경우 충격을 잡아주는 댐퍼라는 부품이 헐거워진 경우가 많아요. 새 댐퍼로 바꾸면 진동이 꽤 잡히는데 개당 2만원이에요. 분해하면서 댐퍼 상태 보고 다시 설명드릴게요. 그때 교체 여부 정하시면 됩니다."</p></div>
+    <ul class="dots">
+      <li><strong>분해 후 헐거우면</strong>: 탈거해서 새 댐퍼와 비교해 보여줍니다.</li>
+      <li><strong>댐퍼가 양호하면</strong>: 베어링이나 축이 뒤틀린 채 고착됐을 수 있어 진동 잡기가 쉽지 않다고 안내합니다.</li>
+    </ul>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">4</span>분해</h3>
+    <div class="warn"><span class="badge">주의</span><p>드럼세탁기는 <strong>전원 차단 필수</strong>입니다.</p></div>
+    <ul class="dots">
+      <li>분해한 부품은 작업에 방해되지 않고 조립하기 편하게 순서대로 정리합니다.</li>
+      <li>락스가 필요한 부품(가스켓)은 먼저 도포하고 나머지를 분해합니다.</li>
+      <li>부품을 욕실 앞으로 옮길 때 문틀·바닥에 기스가 나지 않게 조심합니다.</li>
+    </ul>
+    <div class="warn"><span class="badge">주의</span><p><strong>과도한 힘이 필요하면 파손 가능성을 고객에게 먼저 말하고 진행합니다.</strong><br>드럼: 로터 분해 후 샤프트를 쇠망치로 쳐야 할 때<br>통돌이: 36·38mm를 풀었는데도 플랜지와 모터 샤프트가 고착돼 기어풀러에 힘을 많이 주어야 할 때</p></div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">5</span>분해 완료 → 고객 확인</h3>
+    <ol class="nums">
+      <li>세척할 부품을 화장실 앞에 모아두고 고객을 부릅니다.</li>
+      <li>빈집이면 전·후 사진을 찍어 고객 번호로 보냅니다.</li>
+    </ol>
+    <div class="say-list">
+      <div class="say"><span class="lbl">멘트</span><p>"고객님, 분해가 끝났습니다. 오셔서 상태 좀 확인해주시겠어요?"</p></div>
+      <div class="say"><span class="lbl">멘트 · "이 정도면 더러운 편인가요?"</span><p>"사용하신 기간에 비하면 평균적인 상태입니다."</p></div>
+    </div>
+    <h4>부품별 설명 멘트</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>부품</th><th>멘트</th></tr></thead>
+      <tbody>
+        <tr><td>플랜지 (공통)</td><td>플랜지는 모터 힘을 받는 부품이라 무쇠로 돼 있어 보시는 것처럼 부식됩니다. 떨어져 나오는 이물질은 다 제거해드리지만 새것처럼은 불가능합니다. 쇠 브러시로 긁어내는 방법도 있지만, 오히려 이후에 부식이 더 빨리 진행돼요. 세탁에 영향을 주는 오염은 아니니까 걱정하지 마세요.</td></tr>
+        <tr><td>플랜지 (드럼)</td><td>분해해서 청소하면 좋지만 부식으로 볼트가 고착돼 있어요. 무리하게 풀면 볼트 머리가 부러지는 경우가 많고, 제조사 매뉴얼에도 분해 금지 부품이에요. 앞면은 깨끗하게, 뒷면은 고압세척으로 최대한 꼼꼼하게 세척해 드리겠습니다.</td></tr>
+        <tr><td>가스켓 (드럼)</td><td>이물질은 전부 제거해드리지만 고무라 변색된 부분은 안 지워져요. 화장실 실리콘 곰팡이 자국과 같아요. 변색일 뿐 더러운 건 아니에요.<small class="claim"><b>클레임 1순위</b> · 변색은 남아있어도 손톱으로 긁었을 때 묻어나오는 찌꺼기는 없도록 꼼꼼하게 작업합니다. 손으로 만졌을 때 미끌거리면 세척이 미흡한 상태입니다. 삼성 애드워시는 도어 마무리 때 작은 도어 안쪽 이물질 제거 필수.</small></td></tr>
+        <tr><td>삼성 이중빨래판 (통돌이)</td><td>플라스틱에 철판이 덮인 구조라 그 사이도 더러워요. 이 분해는 저희만 하는 수작업이라 선택사항으로 <strong>2만원</strong> 추가됩니다. 어떻게 하시겠어요?</td></tr>
+      </tbody>
+    </table></div>
+    <div class="gallery">
+      <figure><button type="button" data-zoom><img src="img/flange_1.jpg" alt="부식된 플랜지"></button><figcaption>부식된 플랜지</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/flange_2.jpg" alt="세탁조에 붙은 부식된 플랜지"></button><figcaption>세탁조에 붙은 상태: 고객에게 보여주며 설명</figcaption></figure>
+    </div>
+    <ul class="dots">
+      <li>드럼 플랜지 뒷면은 움푹 파인 부분이 있어, 탈거하지 않으면 부스러기가 나올 확률이 높습니다. (토치로 가열하면 잘 풀리기는 함)</li>
+      <li>가스켓 교체를 원하면: <strong>삼성</strong>은 다음 청소 때 부품을 사두면 조립하면서 교체해드립니다. <strong>LG</strong>는 부품을 따로 팔지 않아 제조사에 교체 신청해야 합니다(부품비 4만원 후반, 출장·기술료 포함 약 8~9만원).</li>
+    </ul>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">6</span>세척·화장실 정리</h3>
+    <div class="say"><span class="lbl">멘트</span><p>"네, 그럼 화장실에서 세척하고 상태 다시 설명드릴게요. 고압세척기 소음이 커서 문 닫고 세척하겠습니다."</p></div>
+    <ol class="nums">
+      <li>세척 전에 <strong>뜨거운 물로 때를 불리면</strong> 시간이 줄어듭니다.</li>
+      <li>스테인리스 인튜브(세탁조)는 <strong>솔질 필수</strong>입니다. 그래야 뿌연 때가 벗겨지고 광이 납니다.</li>
+      <li>부피가 큰 부품은 다 닦으면 바로 문 앞 매트로 옮겨 공간을 확보합니다.</li>
+      <li>세척 후 장비를 문 앞 매트에 두고, 샤워기로 벽·바닥의 이물질을 씻어냅니다.</li>
+      <li>부스러기가 많으면 고객에게 쓰레기 봉투를 요청해 담습니다.</li>
+      <li>젖은 욕실화와 변기 커버는 세워두고 마무리합니다.</li>
+    </ol>
+    <div class="say"><span class="lbl">멘트</span><p>"고객님, 세척 끝났는데 상태 한번 확인해주시겠어요? <span class="ctx">(확인 후)</span> 괜찮으시면 천천히 조심해서 조립하겠습니다."</p></div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">7</span>조립</h3>
+    <ul class="dots">
+      <li>천천히, 정확하게 조립합니다.</li>
+      <li>빠진 호스·연결잭이 없는지 확인합니다.</li>
+    </ul>
+    <div class="warn"><span class="badge">주의</span><p>전선·호스를 고정하는 철사와 플라스틱은 빠짐없이 체결합니다. 안 하면 소음이 나고 AS로 이어집니다.</p></div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">8</span>테스트·현장 정리</h3>
+    <ul class="check">
+      <li><label><input type="checkbox" id="w1"><span>탈수·급수 확인</span></label></li>
+      <li><label><input type="checkbox" id="w2"><span>수평, 탈수 때 흔들림 확인</span></label></li>
+      <li><label><input type="checkbox" id="w3"><span><strong>누수 확인 (필수)</strong></span></label></li>
+      <li><label><input type="checkbox" id="w4"><span>테스트 도는 동안 바닥 물기·이물질 제거</span></label></li>
+      <li><label><input type="checkbox" id="w5"><span>옮긴 물건 제자리</span></label></li>
+    </ul>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">9</span>관리 안내·퇴실</h3>
+    <div class="say"><span class="lbl">멘트 · 관리 방법</span><p>"고객님, 헹굼·탈수 테스트까지 끝났습니다. 세탁이 끝나면 매번 헹굼·탈수를 한 번씩 돌려주시면 오염을 어느 정도 늦출 수 있어요. 더러워지는 가장 큰 원인은 섬유유연제를 많이 쓸 때 남는 잔여물이에요. 세탁 후 헹굼·탈수를 돌리면 통을 물로 한 번 헹구는 효과가 있습니다."</p><p class="ctx">참고: '헹굼 추가'는 의미가 없습니다. 섬유유연제는 마지막 헹굼 때 들어가기 때문입니다.</p></div>
+    <ol class="nums"><li>세탁기 잘 보이는 곳에 깔끔한친구들 스티커를 붙입니다.</li><li>잊은 물건, 정리 미흡한 곳이 없는지 확인합니다.</li></ol>
+    <div class="say"><span class="lbl">멘트 · A/S 안내</span><p>"기계적인 결함에 의한 무상 AS는 3개월까지 가능합니다. 번호를 잃어버리실 수 있어서 세탁기에 저희 스티커 붙여두었어요. 나중에 이쪽으로 연락주시면 됩니다."</p></div>
+    <div class="say"><span class="lbl">멘트 · 퇴실</span><p>"뒷정리 한다고 했는데 어떠신지 모르겠네요. 그럼 들어가 보겠습니다."</p></div>
+  </div>
+</section>
+
+<!-- STEP 5 -->
+<section class="sec" id="step5">
+  <div class="sec-head">
+    <span class="step"><b>STEP 5</b>에어컨</span>
+    <h2>에어컨 클리닝 현장 프로세스</h2>
+    <p class="lead">흐름은 세탁기와 같고, <strong>냉방 테스트·전원 차단·물기 제거</strong>가 더 중요합니다.</p>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">1</span>도착·작업 안내</h3>
+    <ol class="nums">
+      <li>방문 전 필요한 장비를 한 번 더 확인합니다.</li>
+      <li>위치 확인 후 <strong>냉방 18도로 가동(테스트)</strong>하고 주변 물건을 정리합니다.</li>
+      <li>화장실 위치, 보양 후 진행, 소요시간, (신생아) 소음 안내는 세탁기와 같은 멘트를 씁니다.</li>
+    </ol>
+    <div class="say"><span class="lbl">멘트</span><p>"안녕하세요 고객님, 에어컨 위치가 어떻게 될까요?"</p></div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">2</span>보양 (형태별)</h3>
+    <div class="gallery two">
+      <figure><button type="button" data-zoom><img src="img/cover_stand.jpg" alt="스탠드에어컨 보양 예시"></button><figcaption><strong>스탠드</strong> · 주변 물건을 옮기고 매트를 펼쳐 동선 확보</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/cover_wall.jpg" alt="벽걸이에어컨 보양 예시"></button><figcaption><strong>벽걸이</strong> · 매트리스는 벽에 세우고, 침대프레임·TV·컴퓨터는 보양 천막으로 덮기</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/cover_1way.jpg" alt="1way에어컨 보양 예시"></button><figcaption><strong>1way</strong> · 아래 침대가 많음. 매트리스를 벽에 세우고 보양 천막 덮기</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/cover_4way.jpg" alt="4way에어컨 보양 예시"></button><figcaption><strong>4way</strong> · 사다리 아래 바닥 매트. 집기가 많으면 매트나 천막을 위에 덮기 (바닥 손상이 상관없으면 생략)</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">3</span>테스트</h3>
+    <ul class="check">
+      <li><label><input type="checkbox" id="a1"><span>찬바람이 나오는지 (안 나오면 실외기가 도는지 확인)</span></label></li>
+      <li><label><input type="checkbox" id="a2"><span>토출구 날개가 정상 작동하는지</span></label></li>
+      <li><label><input type="checkbox" id="a3"><span>본체 버튼 작동 확인</span></label></li>
+      <li><label><input type="checkbox" id="a3r"><span>리모컨 작동 확인</span></label></li>
+      <li><label><input type="checkbox" id="a4"><span>팬이 돌 때 소음이 없는지</span></label></li>
+      <li><label><input type="checkbox" id="a5"><span>파손 부위가 없는지</span></label></li>
+    </ul>
+    <div class="say-list">
+      <div class="say"><span class="lbl">멘트 · 실외기는 도는데 찬바람이 안 나올 때 (가스 누설 의심)</span><p>"고객님, 실외기가 도는데도 찬바람이 안 나오고 있어요. 이런 경우 가스 누설이 의심돼서 제조사 AS를 추천드려요. AS 받으시고 청소하시겠어요, 아니면 청소 먼저 하고 나중에 AS 받으시겠어요? AS 후 다시 요청하시면 오늘은 출장비 2만원만 받습니다."</p></div>
+      <div class="say"><span class="lbl">멘트 · 날개가 안 움직일 때</span><p>"고객님, 현재 날개가 제대로 안 움직이고 있어요. 모터가 오래됐거나 안쪽 플라스틱이 부러진 경우인데, 부러진 조각이 안에 남아 있으면 붙여드릴게요."</p></div>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">4</span>분해</h3>
+    <div class="warn"><span class="badge">주의</span><p><strong>전원 차단 필수.</strong> 차단 후 <strong>최소 1분</strong> 지나서 분해합니다. 잔류 전기가 남아 있을 수 있습니다.</p></div>
+    <ul class="dots">
+      <li>실내기·실외기 차단기가 따로 있으면 실외기까지 내립니다.</li>
+      <li>오피스텔처럼 실외기 하나에 실내기 여러 대가 묶여 있으면, 방재실에 <strong>실외기까지 차단</strong>을 요청합니다. 실내기만 내리면 세팅값 오류가 자주 납니다.</li>
+      <li>분해한 부품은 작업에 방해되지 않게 정리합니다.</li>
+      <li>헷갈리기 쉬운 전선 위치·후크 방향은 <strong>중간중간 사진을 찍으며</strong> 분해합니다.</li>
+    </ul>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">5</span>분해 완료 → 고객 확인</h3>
+    <ol class="nums">
+      <li>세척할 부품을 매트 한곳에 모아두고 고객을 부릅니다.</li>
+      <li>빈집이면 전·후 사진을 찍어 고객 번호로 보냅니다.</li>
+    </ol>
+    <div class="say-list">
+      <div class="say"><span class="lbl">멘트</span><p>"고객님, 분해가 끝났습니다. 오셔서 상태 좀 확인해주시겠어요?"</p></div>
+      <div class="say"><span class="lbl">고객 반응 · "더러운 편인가요?" / "아우 더러워, 어머어머…!"</span><p>"에어컨 구조상 어쩔 수 없이 생기는 거라 너무 걱정 안 하셔도 됩니다. 이렇게 주기적으로 청소해주시면 괜찮아요. 사용하신 기간에 비해 엄청 더러우신 건 아니에요. 관리가 잘 된 편입니다."</p></div>
+    </div>
+    <h4>상황별 설명 멘트</h4>
+    <div class="tbl"><table>
+      <thead><tr><th>상황</th><th>멘트</th></tr></thead>
+      <tbody>
+        <tr><td>팬 분해 불가 모델 (벽걸이, 1~2way)</td><td>해당 모델은 구조상 팬이 분해되지 않아요. <span style="color:var(--muted)">(구조 설명)</span> 완전 분해되면 표백까지 해드리지만, 안쪽 깊은 곳이나 자국은 남을 수 있어요. 최대한 깨끗하게 세척해볼게요.</td></tr>
+        <tr><td>LG 1way 에바브라켓 파손</td><td><span style="color:var(--muted)">(드레인 내리자마자 확인 → 금·파손 발견 즉시 고객에게 전달 → 제조일 확인 후 무상수리 연식인지 확인)</span><br>"고객님, LG 1way 17~21년 제조 모델은 이 브라켓 하자로 무상수리가 가능해요. 고객님 제품은 아직 무상수리 가능한 모델로 나오십니다. 다만 출장비·부품값까지 무상인지는 지역이나 기사님마다 말이 달라서, LG에 문의해서 확인해보시는 게 좋을 것 같아요. 세척 후 바로 소음이 생기는 경우도 있으니, 가능하시면 청소 끝나고 바로 접수해 놓으시는 게 좋습니다."</td></tr>
+        <tr><td>시큼한 냄새 모델 (삼성 무풍 슬림, LG 칸, 위니아·캐리어, 비슷한 형태의 삼성)</td><td>"이 모델은 냉각핀 특유의 시큼한 냄새가 많이 나요. 저희가 당연히 꼼꼼히 세척해드리지만, 빠르면 1~2주 안에 다시 냄새가 올라오는 경우가 있습니다. 곰팡이가 생기거나 오염이 돼서 나는 냄새는 아니니 걱정 마시고요. 에어컨 켜시고 5~10분 정도 환기해 주시고, 끄시기 전에는 송풍 건조를 1시간 정도 넉넉히 해주시면 좋습니다. 냄새가 나기 시작하면 온도를 23도 이하로 낮춰서 냉각핀을 빨리 차갑게 해주세요. 새로 쌓인 냄새가 물과 함께 빨리 흘러내려서 도움이 되실 거예요."</td></tr>
+      </tbody>
+    </table></div>
+    <div class="policy" id="lgpolicy">
+  <div class="policy-head">
+    <span class="policy-tag">LG 1way 에바브라켓</span>
+    <h4>무상수리 기간표</h4>
+  </div>
+  <div class="policy-rules">
+    <div><b>9년</b><span>제조번호 기준 내용연수 8년 + 1년(입주 시점 감안)까지만 무상</span></div>
+    <div class="end"><b>2031년~</b><span>전체 유상 전환</span></div>
+  </div>
+  <div class="policy-tbl">
+    <table>
+      <thead>
+        <tr><th rowspan="2">서비스 받는 해</th><th rowspan="2">무상 적용 제조번호</th><th colspan="5">생산년도</th></tr>
+        <tr><th>17년</th><th>18년</th><th>19년</th><th>20년</th><th>21년</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>2026년</td><td>17년 ~ 21.04</td><td class="f">무상</td><td class="f">무상</td><td class="f">무상</td><td class="f">무상</td><td class="f">무상</td></tr>
+        <tr><td>2027년</td><td>18년 ~ 21.04</td><td class="p">유상</td><td class="f">무상</td><td class="f">무상</td><td class="f">무상</td><td class="f">무상</td></tr>
+        <tr><td>2028년</td><td>19년 ~ 21.04</td><td class="p">유상</td><td class="p">유상</td><td class="f">무상</td><td class="f">무상</td><td class="f">무상</td></tr>
+        <tr><td>2029년</td><td>20년 ~ 21.04</td><td class="p">유상</td><td class="p">유상</td><td class="p">유상</td><td class="f">무상</td><td class="f">무상</td></tr>
+        <tr><td>2030년</td><td>21년 ~ 21.04</td><td class="p">유상</td><td class="p">유상</td><td class="p">유상</td><td class="p">유상</td><td class="f">무상</td></tr>
+        <tr class="last"><td>2031년~</td><td>없음</td><td colspan="5" class="p all">전체 유상</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="policy-how">보는 법: 서비스 받는 해(가로줄)와 PCB 제조년도(세로줄)가 만나는 칸이 <span class="chip f">무상</span>이면 LG 무상수리 안내</p>
+</div>
+
+    <ul class="dots">
+      <li><strong>LG 1way 습관:</strong> 프론트 판넬·먼지필터를 빼면 <strong>PCB 제조년도부터</strong> 확인합니다. 2017~2021년 제조면 브라켓이 금갔거나 깨져 있을 확률이 높습니다. 드레인 내리자마자 <strong>바로</strong> 확인하고, 금이나 파손이 보이면 즉시 고객에게 안내합니다.</li>
+      <li>시큼한 냄새는 냉각핀이 차가워지면 줄고, 처음 틀 때와 희망온도 도달 후 냉기가 안 도는 때 납니다. 그래서 냄새가 날 땐 23도 이하로 낮춰 냉각핀을 빨리 차갑게 하라고 안내합니다.</li>
+    </ul>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">6</span>세척</h3>
+    <div class="say"><span class="lbl">멘트</span><p>"네, 그럼 부품은 화장실에서 세척하고 다시 설명드릴게요. 고압세척기 소음이 커서 문 닫고 세척하겠습니다."</p></div>
+    <ol class="nums">
+      <li>본체에 전용 가대를 설치하고 <strong>핀코일클리너</strong>를 도포한 뒤 고압세척기를 세팅합니다.</li>
+      <li>냉각핀을 세척하고, 분해한 부품을 세척합니다.</li>
+      <li>부품은 희석한 <strong>오븐클리너</strong> 도포 → 붓질 → 360도 세척(180도 세척 후 뒤집어 180도).</li>
+      <li>곰팡이 착색이 있으면 락스를 도포해두고, 다른 부품을 세척한 뒤 물로 헹굽니다.</li>
+    </ol>
+    <div class="warn"><span class="badge">주의</span><p><strong>물기 제거.</strong> 송풍팬·수건으로 물기를 없애고, 연결잭 앞뒤로 바람을 불어 충분히 말립니다. 물기가 남으면 오작동합니다.</p></div>
+    <div class="card">
+      <h4>송풍팬 미분해 세척 (청소연구소 오더 1~2way만)</h4>
+      <ul class="dots">
+        <li>곰팡이가 아니라 <strong>먼지만 낀 깨끗한 팬</strong>일 때만 분해 없이 세척합니다(시간 단축용).</li>
+        <li>팬 분해가 숙달돼 시간 차이가 크지 않다면 가급적 분해해서 세척합니다.</li>
+        <li>미분해 세척 시 고압수에 팬이 돌지 않도록, 가대 밖에서 다른 손으로 팬을 잡았다 놓으며 조금씩 돌려 세척합니다. (사진 추가 예정)</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">7</span>조립</h3>
+    <ul class="dots">
+      <li>처음 상태 그대로 조립합니다. 선 위치, 나사 제자리, 후크 결착까지 확인합니다.</li>
+      <li>후크가 안 맞거나 들뜬 곳이 없는지 봅니다.</li>
+    </ul>
+    <div class="warn"><span class="badge">주의</span><p>팬은 <strong>D컷 위치에 나사를 정위치</strong>로 체결합니다. 다른 위치에 조이면 샤프트에 흠이 생겨 다음에 분해가 안 될 수 있습니다.</p></div>
+    <div class="warn"><span class="badge">주의</span><p>4way에서 전원선 쪽 철판을 함석가위로 자른 경우, 날카로운 절단면에 전선 피복이 벗겨지지 않게 조치합니다. 피복이 벗겨지면 스파크로 <strong>화재 위험</strong>이 있습니다.</p></div>
+    <div class="gallery">
+      <figure><button type="button" data-zoom><img src="img/4way_cut.jpg" alt="4way 철판 절단면"></button><figcaption>4way 철판 절단면: 전선이 닿지 않도록 조치</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">8</span>테스트·현장 정리</h3>
+    <ul class="check">
+      <li><label><input type="checkbox" id="b1"><span>조립 후 냉방 가동, 그동안 장비·뒷정리 (냉방이 어느 정도 돌아야 실외기 통신 오류 등 오류코드가 뜨는지 보입니다)</span></label></li>
+      <li><label><input type="checkbox" id="b2"><span>토출구 날개 작동, 외관에 더러운 부분 없는지</span></label></li>
+      <li><label><input type="checkbox" id="b3"><span>확인이 끝나면 <strong>송풍 전환 후 2시간 뒤 꺼짐 예약</strong></span></label></li>
+      <li><label><input type="checkbox" id="b4"><span>눈으로 다시 보고, 손으로 다시 만져보며 꼼꼼히 확인</span></label></li>
+    </ul>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">9</span>관리 안내·퇴실</h3>
+    <div class="say"><span class="lbl">멘트 · 관리 방법</span><p>"고객님, 조립까지 끝났습니다. 에어컨은 내부 습도가 높아 곰팡이에 약해요. 특히 인버터 에어컨은 오래 틀어두는 만큼 습한 상태가 길어져 곰팡이가 더 빨리 생겨요. 안 쓸 때 내부를 바짝 말려주는 게 가장 좋습니다. 자동건조는 10~15분 정도만 돌아서, <strong>송풍(청정)으로 바꾼 뒤 1시간 꺼짐 예약</strong>을 걸어두시는 게 더 좋아요. 송풍 기능이 없으면 희망온도를 최대로 올리고 꺼짐 예약하시면 됩니다."</p></div>
+    <ol class="nums"><li>에어컨 옆면에 깔끔한친구들 스티커를 붙입니다.</li><li>잊은 물건, 정리 미흡한 곳이 없는지 확인합니다.</li></ol>
+    <div class="say"><span class="lbl">멘트 · A/S 안내</span><p>"기계적인 결함에 의한 무상 AS는 3개월까지 가능합니다. 번호를 잃어버리실 수 있어서 에어컨에 저희 스티커 붙여두었어요. 나중에 이쪽으로 연락주시면 됩니다."</p></div>
+    <div class="say"><span class="lbl">멘트 · 퇴실</span><p>"뒷정리 한다고 했는데 어떠신지 모르겠네요. 그럼 들어가 보겠습니다."</p></div>
+  </div>
+</section>
+
+<!-- 캘린더 -->
+<section class="sec" id="calendar">
+  <div class="sec-head">
+    <span class="step">APP</span>
+    <h2>캘린더 사용법</h2>
+    <p class="lead">모든 일정은 깔끔한친구들 캘린더로 확인하고, 작업이 끝나면 <strong>결제 → 작업 사진</strong> 순서로 기록합니다. 정산은 자동으로 집계됩니다.</p>
+  </div>
+  <ol class="flow">
+    <li>로그인</li><li>날짜 선택</li><li>오더 확인</li><li class="key">결제 입력</li><li class="key">작업 사진</li><li>정산 확인</li>
+  </ol>
+
+  <div class="sub">
+    <h3><span class="no">1</span>로그인</h3>
+    <ul class="dots"><li>본사에서 부여받은 아이디·비밀번호로 로그인합니다.</li></ul>
+    <div class="gallery tall">
+      <figure><button type="button" data-zoom><img src="img/c01_login.jpg" alt="깔끔한친구들 캘린더 로그인 화면"></button><figcaption>로그인 화면</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">2</span>캘린더에서 일정 확인</h3>
+    <ul class="dots">
+      <li>로그인하면 캘린더가 보입니다. 일정이 있는 날짜 아래에는 <strong>일정 개수</strong>가 표시됩니다.</li>
+      <li>날짜를 누르면 그날 작업할 오더가 아래에 나옵니다.</li>
+    </ul>
+    <div class="gallery tall">
+      <figure><button type="button" data-zoom><img src="img/c02_calendar.jpg" alt="캘린더 메인 화면"></button><figcaption>메인 화면: 날짜를 선택하기 전</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/c03_day.jpg" alt="날짜를 누른 화면"></button><figcaption>날짜를 누르면 그날 오더 목록이 보임 (날짜 아래 숫자 = 일정 개수)</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">3</span>오더 상세정보</h3>
+    <ul class="dots">
+      <li>오더를 누르면 날짜·시간, 담당 직원, 주소(네비 연결), 메모가 보입니다.</li>
+      <li><strong>고객이 올려준 사진은 상세정보 맨 아래</strong>에 나옵니다. STEP 2 사전 크로스체크 때 꼭 확인합니다.</li>
+    </ul>
+    <div class="gallery tall">
+      <figure><button type="button" data-zoom><img src="img/c04_detail.jpg" alt="오더 상세정보 화면"></button><figcaption>오더 상세정보 윗부분</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/c05_custphoto.jpg" alt="상세정보 맨 아래 고객 사진"></button><figcaption>상세정보 맨 아래: 고객이 보낸 사진</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">4</span>결제 입력 (작업 후)</h3>
+    <ol class="nums">
+      <li>결제 정보에서 <strong>결제방식(입금·카드·현금·분할)</strong>을 선택합니다.</li>
+      <li>금액을 입력하고 <strong>저장</strong>을 누릅니다.</li>
+      <li>"품목 또는 특이사항" 칸은 비워도 됩니다. 특이사항이나 기억해야 할 게 있을 때만 씁니다.</li>
+    </ol>
+    <div class="gallery tall">
+      <figure><button type="button" data-zoom><img src="img/c06_payform.jpg" alt="결제 입력 전 화면"></button><figcaption>결제 정보 입력칸</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">5</span>작업 전·후 사진 올리기</h3>
+    <ul class="dots">
+      <li>결제 입력 후 <strong>작업 전 / 작업 후</strong> 버튼으로 사진을 간단하게 찍어 올립니다.</li>
+      <li>현장 한마디 칸은 홈페이지 작업사례에 실릴 수 있습니다. (예: 이물질 많음)</li>
+    </ul>
+    <div class="gallery tall">
+      <figure><button type="button" data-zoom><img src="img/c07_done.jpg" alt="결제와 작업 사진 입력을 마친 화면"></button><figcaption>입금 100,000원 저장, 작업 전·후 사진 등록 완료 예시</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">6</span>정산 확인</h3>
+    <ul class="dots">
+      <li>메인화면에서 <strong>톱니바퀴</strong>를 누르면 정산화면으로 이동합니다.</li>
+      <li>매월 본인의 건수와 총 금액이 자동으로 집계됩니다.</li>
+    </ul>
+    <div class="gallery tall">
+      <figure><button type="button" data-zoom><img src="img/c08_settle.jpg" alt="정산 현황 요약"></button><figcaption>정산 현황: 월별 건수·매출 요약</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/c09_settle_detail.jpg" alt="정산 현황 작업 내역과 작업자별 정산"></button><figcaption>작업 내역과 작업자별 정산 (예시 데이터)</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">7</span>취소된 일정</h3>
+    <div class="warn"><span class="badge">주의</span><p>일정이 취소되면 해당 일정에 <strong>줄이 그어지고 "취소" 표시</strong>가 붙습니다. 방문하지 않습니다.</p></div>
+    <div class="gallery tall">
+      <figure><button type="button" data-zoom><img src="img/c10_cancel.jpg" alt="취소된 일정 화면"></button><figcaption>취소된 일정: 줄 그어짐 + 취소 표시</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 리뷰 -->
+<section class="sec" id="review">
+  <div class="sec-head">
+    <span class="step">BONUS</span>
+    <h2>리뷰적립금</h2>
+    <p class="lead">네이버 리뷰 1건당 <strong>3,000원</strong>을 적립해 정산 때 지급합니다. 작업 후 카드결제나 현금영수증 발행 건은 고객에게 영수증을 보내면서 리뷰를 요청하고, 리뷰가 올라오면 캘린더 리뷰 등록에 링크를 올립니다.</p>
+  </div>
+  <ol class="flow"><li>영수증 + 리뷰 요청</li><li>리뷰 확인</li><li>리뷰 링크 복사</li><li class="key">캘린더에 등록</li><li>승인 후 +3,000원</li></ol>
+  <div class="warn"><span class="badge">주의</span><p>현장 분위기가 좋지 않았던 고객에게는 보내지 않습니다. 오히려 악효과가 날 수 있습니다.</p></div>
+  <div class="warn"><span class="badge">등록 전 필수 확인</span><p>각자가 부여받은 해당 지점의 리뷰만 적립됩니다. 카드 결제를 다른 지점으로 잘못해서 타지점 리뷰가 등록되면 그 건은 적립해드리지 않습니다. <strong>결제 전 본인 지점인지 확인 후 결제</strong>해주세요.</p></div>
+
+  <div class="sub">
+    <h3><span class="no">1</span>영수증 보내며 리뷰 요청</h3>
+    <h4>영수증 보내는 방법</h4>
+    <p>결제 후 바로페이 영수증 화면에서 <strong>[사진전송]</strong>을 누르거나 영수증 화면을 캡처해, 아래 리뷰 요청 문자와 함께 보냅니다.</p>
+    <div class="warn"><span class="badge">주의</span><p><strong>캡처 화면을 보낼 때</strong>는 핸드폰 설정에서 <strong>상태표시줄 및 내비게이션 바 숨기기</strong>를 켜놓고 캡처하거나, 캡처 후 상단표시줄을 잘라내고 전송해야 네이버 영수증 인식이 가능합니다.</p></div>
+    <div class="gallery tall phone">
+      <figure><button type="button" data-zoom><img src="img/receipt.jpg" alt="바로페이 신용카드 영수증 화면"></button><figcaption>바로페이 영수증 화면: 하단 [사진전송] (카드번호·승인번호·서명 블러)</figcaption></figure>
+      <figure><button type="button" data-zoom><img src="img/capture_setting.jpg" alt="핸드폰 화면 캡처 설정"></button><figcaption>설정 → 화면 캡처 및 화면 녹화 → "상태표시줄 및 내비게이션 바 숨기기" 켜기 (갤럭시 기준)</figcaption></figure>
+    </div>
+    <h4>리뷰 요청 문자</h4>
+    <p>카드/현금영수증을 캡처해 아래 문자와 함께 고객에게 보냅니다. 리뷰 쓰는 법 사진도 같이 첨부합니다.</p>
+    <blockquote class="sms">안녕하세요, 깔끔한친구들입니다 😊
+오늘 청소 맡겨주셔서 감사합니다! 영수증 보내드려요.
+
+만족스러우셨다면 네이버 리뷰 한 줄 부탁드립니다 🙏
+고객님의 리뷰 한 줄이 저희한테는 정말 큰 힘이 됩니다.
+
+👉 리뷰 쓰기: https://m.place.naver.com/my/checkin
+(쓰는 방법은 첨부한 사진 보시면 1분이면 끝나요!)</blockquote>
+    <button type="button" class="copy" data-copy="안녕하세요, 깔끔한친구들입니다 😊&#10;오늘 청소 맡겨주셔서 감사합니다! 영수증 보내드려요.&#10;&#10;만족스러우셨다면 네이버 리뷰 한 줄 부탁드립니다 🙏&#10;고객님의 리뷰 한 줄이 저희한테는 정말 큰 힘이 됩니다.&#10;&#10;👉 리뷰 쓰기: https://m.place.naver.com/my/checkin&#10;(쓰는 방법은 첨부한 사진 보시면 1분이면 끝나요!)">문자 복사하기</button>
+    <div class="gallery long">
+      <figure><button type="button" data-zoom><img src="img/r_howto.jpg" alt="네이버 영수증 리뷰 쓰는 법"></button><figcaption>고객에게 같이 보내는 '네이버 영수증 리뷰 쓰는 법'</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">2</span>리뷰 확인 후 링크 따기</h3>
+    <p>본인 해당 지점 네이버 리뷰가 올라왔는지 한 번씩 확인하고, 올라와 있으면 리뷰 URL을 복사합니다.</p>
+    <div class="gallery long">
+      <figure><button type="button" data-zoom><img src="img/r_url.jpg" alt="네이버 리뷰 URL 복사하는 법"></button><figcaption>네이버 리뷰 URL 복사하는 법</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="sub">
+    <h3><span class="no">3</span>리뷰 링크 등록</h3>
+    <p>캘린더 정산 현황 → <strong>[리뷰 링크 등록·확인]</strong>에 복사한 내용을 붙여넣고 등록합니다. 관리자 승인 후 정산에 +3,000원이 들어갑니다.</p>
+    <div class="gallery long">
+      <figure><button type="button" data-zoom><img src="img/r_register.jpg" alt="리뷰 링크 등록하는 법"></button><figcaption>같은 리뷰는 한 번만 등록, 관리자 승인 건만 지급</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<!-- 포상 -->
+<section class="sec" id="award">
+  <div class="sec-head">
+    <span class="step">AWARD</span>
+    <h2>만족도 1위 포상</h2>
+  </div>
+  <div class="prize">
+    <div><small>매월 고객 만족도 종합 1위</small><b>포상금 20만원</b></div>
+    <p>고객의 "이 친구들 꼼꼼하게 잘하네" 한마디가 쌓여 상이 됩니다. 매뉴얼대로 깐깐하고 꼼꼼하게 일한 만큼 그대로 보답받는 구조입니다.</p>
+  </div>
+  <div class="cols">
+    <div class="card">
+      <h4>순위는 이렇게 정해집니다</h4>
+      <ul class="dots">
+        <li>작업 다음날 고객에게 만족도 조사가 자동 발송됩니다. (시간·보양·청소·정리·안내·복장 항목별 점수)</li>
+        <li>종합 점수는 <strong>만족도 점수와 응답률을 함께</strong> 반영합니다. 점수가 높아도 응답이 적으면 순위가 낮아질 수 있습니다.</li>
+        <li>저평가도 따로 집계됩니다.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>1위를 하는 사람들의 공통점</h4>
+      <ul class="dots">
+        <li>분해 후·세척 후 고객을 불러 <strong>두 번 보여주고 설명</strong>합니다.</li>
+        <li>보양·뒷정리·복장을 매뉴얼대로 빠짐없이 지킵니다.</li>
+        <li>퇴실 전 관리 방법과 A/S를 친절하게 안내합니다.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="gallery tall two">
+    <figure><button type="button" data-zoom><img src="img/r_rank.jpg" alt="관리자 종합 순위 화면"></button><figcaption>월별 종합 순위 화면 (2026년 11월 예시)</figcaption></figure>
+    <figure><button type="button" data-zoom><img src="img/r_list.jpg" alt="받은 평가 목록"></button><figcaption>고객이 남긴 항목별 점수와 후기 (고객 정보 블러)</figcaption></figure>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="sec" id="faq">
+  <div class="sec-head">
+    <span class="step">FAQ</span>
+    <h2>자주 묻는 질문</h2>
+    <p class="lead">고객이 가장 많이 묻는 질문과 표준 답변입니다.</p>
+  </div>
+  <div class="sub">
+    <h3>세탁기</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>질문</th><th>답변</th></tr></thead>
+      <tbody><tr><td>청소 주기는요?</td><td>보통 300회 가동이 기준이에요. 매일 돌리시면 1년에 한 번, 2~3일에 한 번이면 2년에 한 번 정도입니다.</td></tr></tbody>
+    </table></div>
+  </div>
+  <div class="sub">
+    <h3>에어컨</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>질문</th><th>답변</th></tr></thead>
+      <tbody>
+        <tr><td>청소 주기는요?</td><td>인버터를 여름 내내 일정 온도로 틀면 1년에 한 번이 좋아요. 가장 정확한 건 토출구 날개를 열고 안쪽을 후레쉬로 비춰 곰팡이 상태를 보는 겁니다.</td></tr>
+        <tr><td>실외기는 청소 안 해도 돼요?</td><td>실외기는 실내 공기질에 영향을 주지 않아요. 다만 냉각핀에 먼지가 수북하면 냉방 효율이 떨어져 청소하는 게 좋습니다.</td></tr>
+        <tr><td>찬바람이 안 나오는데 청소하면 좋아져요?</td><td>바람(풍량)이 약하면 청소하면 확연히 좋아져요. 찬 온도가 안 나오는 건 가스 누설 등 제조사 점검이 정확합니다.</td></tr>
+        <tr><td>안 쓸 때 덮개 덮는 게 좋아요?</td><td>안 덮는 것보다는 낫지만 큰 영향은 없어요. 사용 후 건조가 가장 중요합니다.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="sub">
+    <h3>공통 (홈페이지 기준)</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>질문</th><th>답변</th></tr></thead>
+      <tbody>
+        <tr><td>출장 가능 지역은요?</td><td>서울·경기·인천 전 지역 가능하고, 그 외 지역은 전화로 안내드려요.</td></tr>
+        <tr><td>당일 추가금 있어요?</td><td>없습니다. 안내드린 견적 그대로 결제하고, 선택 작업은 작업 전에 여쭤봅니다.</td></tr>
+        <tr><td>A/S는요?</td><td>기계적 결함은 3개월 무상 AS입니다. 제품에 붙인 스티커 번호(010-9468-4901)로 연락주세요.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer><strong>깐깐하게, 꼼꼼하게.</strong> 우리 가족이 쓰는 가전이라는 마음으로 일합니다. · 깔끔한친구들 · 010-9468-4901</footer>
+
+<div class="lb" id="lb" role="dialog" aria-label="사진 크게 보기"><img id="lbimg" alt=""></div>
+
+<script>
+(function(){
+  var lb=document.getElementById('lb'), im=document.getElementById('lbimg');
+  document.querySelectorAll('[data-zoom]').forEach(function(b){
+    b.addEventListener('click',function(){var s=b.querySelector('img');im.src=s.src;im.alt=s.alt;lb.classList.add('on');});
+  });
+  lb.addEventListener('click',function(){lb.classList.remove('on');});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')lb.classList.remove('on');});
+  document.querySelectorAll('.copy').forEach(function(b){
+    b.addEventListener('click',function(){
+      var t=b.getAttribute('data-copy');
+      try{navigator.clipboard.writeText(t).then(function(){b.textContent='복사됐어요';setTimeout(function(){b.textContent='문자 복사하기'},1500)},function(){b.textContent='복사 실패: 길게 눌러 직접 복사해 주세요'})}catch(e){b.textContent='복사 실패: 길게 눌러 직접 복사해 주세요'}
+    });
+  });
+})();
+</script>
+</body>
+</html>
