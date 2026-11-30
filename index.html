@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>깔끔한친구들 기술 교육센터</title>
+<meta name="theme-color" content="#0B2540">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- 로그인 -->
+<section class="login" id="login" hidden>
+  <form class="login-card" id="loginForm" autocomplete="on">
+    <div class="brand dark"><i></i>깔끔한친구들</div>
+    <h1>기술 교육센터</h1>
+    <p>직원 · 교육생 전용입니다. 본사에서 받은 아이디로 로그인하세요.</p>
+    <div class="fld"><label for="uid">아이디</label><input id="uid" autocomplete="username" autocapitalize="off" required></div>
+    <div class="fld"><label for="upw">비밀번호</label><input id="upw" type="password" autocomplete="current-password" required></div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn" type="submit" id="loginBtn">로그인</button>
+  </form>
+</section>
+
+<div class="boot" id="boot">불러오는 중…</div>
+
+<!-- 앱 -->
+<div class="app" id="app" hidden>
+  <header class="top"><div class="top-in">
+    <a class="brand" href="#home"><i></i>기술 교육센터 <small>깔끔한친구들</small></a>
+    <div class="gsearch">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="gq" type="search" placeholder="모델명, 증상, 에러코드 통합 검색" aria-label="통합 검색" enterkeyhint="search">
+    </div>
+    <div class="me"><button type="button" class="avatar" id="meBtn" aria-haspopup="true" aria-expanded="false"><b id="meInit"></b><span id="meName"></span></button>
+      <div class="menu" id="meMenu" hidden>
+        <a href="#admin" id="adminLink" hidden>관리자</a>
+        <button type="button" id="pwBtn">비밀번호 바꾸기</button>
+        <button type="button" id="logout">로그아웃</button>
+      </div>
+    </div>
+  </div></header>
+
+  <div class="shell">
+    <nav class="side" aria-label="메뉴">
+      <a class="navlink" href="#home" data-v="home">홈</a>
+      <a class="navlink" href="#models" data-v="models">분해조립 <span class="ct" data-count="models"></span></a>
+      <a class="navlink" href="#tips" data-v="tips">AS·작업 팁 <span class="ct" data-count="posts"></span></a>
+      <a class="navlink" href="#manuals" data-v="manuals">작업매뉴얼 <span class="ct" data-count="manuals"></span></a>
+      <a class="navlink" href="#errors" data-v="errors">에러코드 <span class="ct" data-count="codes"></span></a>
+      <a class="navlink" href="#admin" data-v="admin" id="adminNav" hidden>관리자</a>
+    </nav>
+
+    <main id="main">
+      <!-- 홈 -->
+      <section class="view" id="v-home">
+        <div class="hero">
+          <span class="eyebrow">깐깐하게, 꼼꼼하게</span>
+          <h1 id="hello"></h1>
+          <p>분해·조립 사진 가이드, 현장 AS 사례, 공통 매뉴얼, 에러코드를 한 곳에서 찾습니다. 현장에서 막히면 위 검색창에 모델명이나 증상을 바로 넣어보세요.</p>
+          <div class="stats" id="stats"></div>
+        </div>
+        <div class="mods" id="mods"></div>
+        <div class="two">
+          <div class="card"><h2>최근 AS 사례</h2><ul class="feed" id="feedTips"></ul></div>
+          <div class="card">
+            <h2>에러코드 바로 찾기</h2>
+            <form class="searchbox" id="quickCode"><input id="qc" placeholder="예: E101" maxlength="10" autocapitalize="characters"><button class="btn" type="submit">찾기</button></form>
+            <p class="hint">삼성 에어컨 코드부터 등록돼 있어요.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 분해조립 -->
+      <section class="view" id="v-models">
+        <div class="page-h"><div><h1>분해조립</h1><p>품목 → 형태 → 제조사 순으로 좁혀 찾아요</p></div></div>
+        <div class="chips" id="fCat" role="group" aria-label="품목"></div>
+        <div class="chips" id="fGroup" role="group" aria-label="형태"></div>
+        <p class="hint" id="groupDesc"></p>
+        <div class="chips small" id="fBrand" role="group" aria-label="제조사"></div>
+        <div class="models" id="mlist"></div>
+      </section>
+      <section class="view" id="v-model"><div class="detail" id="mdetail"></div></section>
+
+      <!-- AS 팁 -->
+      <section class="view" id="v-tips">
+        <div class="page-h"><div><h1>AS·작업 팁</h1><p>현장 고장 사례와 원인·조치를 찾고 공유합니다</p></div><button class="btn" id="writeTip" type="button">+ 사례 올리기</button></div>
+        <div class="searchbox"><input id="tq" type="search" placeholder="증상·모델로 검색 (예: 소음, 배수, 1way)"></div>
+        <div class="chips" id="tcat" role="group" aria-label="분류"></div>
+        <div class="posts" id="tlist"></div>
+      </section>
+      <section class="view" id="v-post"><div class="detail" id="pdetail"></div></section>
+
+      <!-- 매뉴얼 -->
+      <section class="view" id="v-manuals">
+        <div class="page-h"><div><h1>작업매뉴얼</h1><p>모델과 상관없는 공통 작업·안전·응대 기준과 필요 공구</p></div></div>
+        <div class="mans" id="mans"></div>
+        <div class="card">
+          <div class="tool-h"><h2>필요 공구</h2><button type="button" class="btn" id="toolAdd" hidden>+ 공구 추가</button></div>
+          <div id="toolIntro"></div>
+          <div class="chips small" id="toolCat" role="group" aria-label="공구 분류"></div>
+          <div class="tlist" id="tools"></div>
+        </div>
+      </section>
+      <section class="view" id="v-manual"><div class="detail" id="mandetail"></div></section>
+
+      <!-- 에러코드 -->
+      <section class="view" id="v-errors">
+        <div id="ebrands">
+          <div class="page-h"><div><h1>에러코드</h1><p>제조사를 고르면 코드 검색과 LED 진단표가 나와요</p></div></div>
+          <div class="chips" id="edev"></div>
+          <div class="brands" id="ebrandGrid"></div>
+        </div>
+        <div id="ebrandView" hidden>
+          <button class="back" type="button" id="eback">← 제조사 선택</button>
+          <div class="ehero">
+            <h1 id="etitle">에러코드</h1>
+            <p>코드 입력 → 원인 · 조치 · 현장 팁 바로 확인</p>
+            <div class="ecode-form">
+              <div class="fld"><label for="etype">제품 형태</label><select id="etype"></select></div>
+              <button class="btn led-btn" type="button" id="eled" hidden>💡 LED 진단</button>
+              <div class="fld wide"><label for="ecode">에러코드 또는 증상</label><input id="ecode" type="search" placeholder="예: E101, 통신, 팬" maxlength="30" autocomplete="off"></div>
+            </div>
+          </div>
+          <div class="chips small" id="ecat"></div>
+          <p class="hint" id="ecount"></p>
+          <div class="result" id="eres"></div>
+          <div class="result" id="erel" hidden></div>
+        </div>
+        <div class="modal" id="ledModal" hidden role="dialog" aria-modal="true" aria-labelledby="ledTitle">
+          <div class="sheet led-sheet">
+            <h2 id="ledTitle">LED 타입 선택</h2>
+            <div id="ledBody"></div>
+            <div class="row-end"><button class="btn line" type="button" id="ledClose">닫기</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 통합검색 -->
+      <section class="view" id="v-search">
+        <div class="page-h"><div><h1 id="sh">검색 결과</h1><p>분해조립 · AS 사례 · 매뉴얼 · 에러코드에서 찾았어요</p></div></div>
+        <div class="posts" id="sres"></div>
+      </section>
+
+      <!-- 관리자 -->
+      <section class="view" id="v-admin">
+        <div class="page-h"><div><h1>관리자</h1><p>계정 · 매뉴얼 · 에러코드 관리</p></div></div>
+        <div class="two">
+          <form class="card form" id="accForm">
+            <h2>계정 만들기</h2>
+            <div class="fld"><label for="a1">아이디 (영문·숫자)</label><input id="a1" required pattern="[A-Za-z0-9_.\-]{2,30}" autocapitalize="off"></div>
+            <div class="fld"><label for="a2">이름</label><input id="a2" required></div>
+            <div class="fld"><label for="a3">초기 비밀번호 (6자 이상)</label><input id="a3" required minlength="6"></div>
+            <div class="fld"><label for="a4">구분</label><select id="a4"><option value="employee">직원</option><option value="trainee">교육생</option></select></div>
+            <p class="err" id="accMsg" role="status"></p>
+            <button class="btn" type="submit">계정 생성</button>
+          </form>
+          <form class="card form" id="manForm">
+            <h2>매뉴얼 등록</h2>
+            <div class="fld"><label for="m1">제목</label><input id="m1" required></div>
+            <div class="fld"><label for="m2">내용</label><textarea id="m2" rows="9" required placeholder="줄바꿈 그대로 보여요"></textarea></div>
+            <div class="fld"><label for="m3">순서 (작을수록 위)</label><input id="m3" type="number" value="0"></div>
+            <p class="err" id="manMsg" role="status"></p>
+            <button class="btn" type="submit">매뉴얼 저장</button>
+          </form>
+        </div>
+        <form class="card form" id="ecForm">
+          <h2>에러코드 한꺼번에 넣기</h2>
+          <p class="hint">제조사 자료를 엑셀에서 <b>코드 · 원인 · 조치</b> 세 칸만 복사해 붙여넣으세요. 한 줄에 코드 하나씩, 칸은 탭(엑셀 복사) 또는 | 로 구분돼요.</p>
+          <div class="grid2">
+            <div class="fld"><label for="ec1">제조사</label><input id="ec1" required list="ecMfr" placeholder="삼성"></div>
+            <div class="fld"><label for="ec2">제품</label><input id="ec2" required list="ecDev" placeholder="에어컨"></div>
+          </div>
+          <datalist id="ecMfr"></datalist><datalist id="ecDev"></datalist>
+          <div class="fld"><label for="ec3">붙여넣기</label><textarea id="ec3" rows="8" required placeholder="E101&#9;실내기-실외기 통신 이상&#9;연결선 확인&#10;E121&#9;실내 온도센서 이상&#9;센서 교체"></textarea></div>
+          <label class="check"><input type="checkbox" id="ec4"> 이미 있는 코드는 새 내용으로 덮어쓰기</label>
+          <p class="hint" id="ecPrev"></p>
+          <p class="err" id="ecMsg" role="status"></p>
+          <button class="btn" type="submit" id="ecBtn">에러코드 저장</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <nav class="tabbar" aria-label="하단 메뉴">
+    <a href="#home" data-v="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11 12 4l9 7v9h-6v-6H9v6H3z"/></svg>홈</a>
+    <a href="#models" data-v="models"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>분해조립</a>
+    <a href="#tips" data-v="tips"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg>AS 팁</a>
+    <a href="#manuals" data-v="manuals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M8 8h6M8 12h6"/></svg>매뉴얼</a>
+    <a href="#errors" data-v="errors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>에러코드</a>
+  </nav>
+</div>
+
+<!-- 사례 올리기 -->
+<div class="modal" id="toolModal" role="dialog" aria-modal="true" aria-labelledby="tmh" hidden>
+  <form class="sheet" id="toolForm">
+    <h2 id="tmh">공구 수정</h2>
+    <div class="fld"><label for="tm1">분류</label><input id="tm1" list="tmCats" required placeholder="예: 기본 장비"><datalist id="tmCats"></datalist></div>
+    <div class="fld"><label for="tm2">공구 이름</label><input id="tm2" required placeholder="예: 세척기"></div>
+    <div class="fld"><label for="tm3">브랜드·종류</label><input id="tm3" placeholder="예: 카처, 계양 등"></div>
+    <div class="fld"><label for="tm4">비고 (팁)</label><textarea id="tm4" rows="2" placeholder="예: 10mm는 자석 복스알로 구매"></textarea></div>
+    <div class="fld"><label for="tm5">구성·가격 <span class="hint">한 줄에 하나씩 "이름 | 가격". 가격만 써도 돼요.</span></label><textarea id="tm5" rows="3" placeholder="호스 | 157000&#10;건, 기본노즐 | 99800"></textarea></div>
+    <div class="fld"><label for="tm6">구매처 메모</label><input id="tm6" placeholder="예: 네이버 최저가, 한경테스타공구"></div>
+    <div class="fld"><label for="tm7">구매 링크 <span class="hint">한 줄에 하나씩 "이름 | 주소"</span></label><textarea id="tm7" rows="2" placeholder="에어몰 | https://www.airmalls.co.kr/"></textarea></div>
+    <p class="err" id="tmMsg" role="status"></p>
+    <div class="row-end"><button type="button" class="btn line danger" id="tmDel">삭제</button><span style="flex:1"></span><button type="button" class="btn line" id="tmCancel">취소</button><button class="btn" id="tmSave">저장</button></div>
+  </form>
+</div>
+<div class="modal" id="pwModal" role="dialog" aria-modal="true" aria-labelledby="pwh" hidden>
+  <form class="sheet" id="pwForm">
+    <h2 id="pwh">비밀번호 바꾸기</h2>
+    <p class="hint">로그인 아이디는 그대로이고 비밀번호만 바뀌어요. 6자 이상으로 정해 주세요.</p>
+    <div class="fld"><label for="pw1">새 비밀번호</label><input id="pw1" type="password" autocomplete="new-password" minlength="6" required></div>
+    <div class="fld"><label for="pw2">새 비밀번호 한 번 더</label><input id="pw2" type="password" autocomplete="new-password" minlength="6" required></div>
+    <p class="err" id="pwMsg" role="status"></p>
+    <div class="row-end"><button type="button" class="btn line" id="pwCancel">취소</button><button class="btn" id="pwSave">바꾸기</button></div>
+  </form>
+</div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mh" hidden>
+  <form class="sheet" id="tipForm">
+    <h2 id="mh">현장 사례 올리기</h2>
+    <div class="grid2">
+      <div class="fld"><label for="f0">게시판</label><select id="f0"><option value="as">AS 사례</option><option value="tip">작업 팁</option></select></div>
+      <div class="fld"><label for="f1">품목</label><select id="f1"><option value="ac">에어컨</option><option value="washer">세탁기</option><option value="other">기타</option></select></div>
+      <div class="fld"><label for="f2">제조사</label><input id="f2" required placeholder="삼성"></div>
+      <div class="fld"><label for="f3">제품</label><input id="f3" required placeholder="1way, 드럼세탁기"></div>
+    </div>
+    <div class="fld"><label for="f4">모델·용량</label><input id="f4" required placeholder="무풍 트라이앵글, 19kg"></div>
+    <div class="fld"><label for="f5">증상 (제목)</label><input id="f5" required placeholder="조립 후 배수 에러"></div>
+    <div class="fld"><label for="f6">내용</label><textarea id="f6" rows="7" required>증상 :
+
+원인 :
+
+조치 :</textarea></div>
+    <div class="fld"><label for="f7">사진 (최대 5장)</label><input id="f7" type="file" accept="image/*" multiple></div>
+    <div class="thumbs" id="f7prev"></div>
+    <p class="err" id="tipMsg" role="status"></p>
+    <div class="row-end"><button class="btn line" type="button" id="mclose">닫기</button><button class="btn" type="submit" id="tipSubmit">올리기</button></div>
+  </form>
+</div>
+
+<div class="lb" id="lb" hidden><img id="lbimg" alt=""></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
