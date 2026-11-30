@@ -429,3 +429,4 @@ a.man:hover{border-color:var(--teal)}
 .mangrp:first-child{margin-top:0}
 #motCrumb{margin:2px 0 0;font-weight:700}
 .man .tag{justify-self:start;width:max-content}
+.tag.warn{background:#FFF7E6;color:#B7791F}

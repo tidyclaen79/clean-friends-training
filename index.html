@@ -162,7 +162,8 @@
             <div class="fld"><label for="a1">아이디 (영문·숫자)</label><input id="a1" required pattern="[A-Za-z0-9_.\-]{2,30}" autocapitalize="off"></div>
             <div class="fld"><label for="a2">이름</label><input id="a2" required></div>
             <div class="fld"><label for="a3">초기 비밀번호 (6자 이상)</label><input id="a3" required minlength="6"></div>
-            <div class="fld"><label for="a4">구분</label><select id="a4"><option value="employee">직원</option><option value="trainee">교육생</option></select></div>
+            <div class="fld"><label for="a4">구분</label><select id="a4"><option value="employee">직원 (전체 보기)</option><option value="partner">협력점 (전체 + 협력점 전용 글)</option><option value="trainee">교육생</option></select></div>
+            <div class="fld" id="a5wrap" hidden><label for="a5">교육 과정</label><select id="a5"><option value="ac">에어컨 단과반 (에어컨 자료만)</option><option value="washer">세탁기 단과반 (세탁기 자료만)</option><option value="all">종합반 (에어컨 + 세탁기)</option></select></div>
             <p class="err" id="accMsg" role="status"></p>
             <button class="btn" type="submit">계정 생성</button>
           </form>
