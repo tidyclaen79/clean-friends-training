@@ -102,12 +102,14 @@
       sb.from('manuals').select('id,title,content,sort_order,updated_at').order('sort_order'),
       sb.from('required_tools').select('id,category,name,spec,note,shop,links,parts,sort_order').order('sort_order'),
       fetchCodes(),
-      sb.from('led_guides').select('id,manufacturer,device_type,title,leds,rows,note,source,sort_order,image').order('sort_order')
+      sb.from('led_guides').select('id,manufacturer,device_type,title,leds,rows,note,source,sort_order,image').order('sort_order'),
+      sb.from('tool_checks').select('tool_id')
     ]);
-    var keys = ['cats', 'groups', 'brands', 'models', 'posts', 'manuals', 'tools', 'codes', 'leds'];
+    var keys = ['cats', 'groups', 'brands', 'models', 'posts', 'manuals', 'tools', 'codes', 'leds', 'checkRows'];
     var failed = 0;
     res.forEach(function (r, i) { if (r.error) { failed++; S[keys[i]] = []; } else S[keys[i]] = r.data || []; });
     if (failed) toast('일부 자료를 못 불러왔어요. 새로고침해 주세요.');
+    S.checks = {}; (S.checkRows || []).forEach(function (r) { S.checks[r.tool_id] = true; });
     S.loaded = true;
     if (!F.cat && S.cats.length) F.cat = S.cats[0].id;
     renderCounts(); renderHome(); setupErrorSelects();
@@ -379,6 +381,64 @@
   function won(n) { return Number(n || 0).toLocaleString('ko-KR') + '원'; }
   function toolPrice(t) { return (t.parts || []).reduce(function (a, p) { return a + (Number(p.price) || 0); }, 0); }
   function toolCats() { var c = []; S.tools.forEach(function (t) { if (c.indexOf(t.category) < 0) c.push(t.category); }); return c; }
+  var MQ = window.matchMedia('(max-width:760px)');
+  if (MQ.addEventListener) MQ.addEventListener('change', function () { if (location.hash.indexOf('manuals') === 1) renderTools(); });
+  var toolOpen = {};
+  async function toggleCheck(t, box, row) {
+    var on = !S.checks[t.id]; S.checks[t.id] = on || undefined; if (!on) delete S.checks[t.id];
+    paintCheck(box, row, on); renderToolBar();
+    var r = on ? await sb.from('tool_checks').insert({ tool_id: t.id }) : await sb.from('tool_checks').delete().eq('tool_id', t.id);
+    if (r.error && !(on && /duplicate/i.test(r.error.message))) {
+      if (on) delete S.checks[t.id]; else S.checks[t.id] = true;
+      paintCheck(box, row, !on); renderToolBar(); toast('체크를 저장하지 못했어요. 다시 눌러 주세요.');
+    }
+  }
+  function paintCheck(box, row, on) { box.setAttribute('aria-checked', on ? 'true' : 'false'); box.classList.toggle('on', !!on); if (row) row.classList.toggle('done', !!on); }
+  function checkBox(t, row) {
+    var b = el('button', 'tchk' + (S.checks[t.id] ? ' on' : '')); b.type = 'button'; b.setAttribute('role', 'checkbox');
+    b.setAttribute('aria-checked', S.checks[t.id] ? 'true' : 'false'); b.setAttribute('aria-label', t.name + ' 구매 완료');
+    b.onclick = function (e) { e.stopPropagation(); toggleCheck(t, b, row); }; return b;
+  }
+  function renderToolBar() {
+    var bar = $('#toolBar'); if (!bar) return;
+    if (!S.tools.length) { bar.hidden = true; return; }
+    var done = S.tools.filter(function (t) { return S.checks[t.id]; });
+    var left = S.tools.filter(function (t) { return !S.checks[t.id]; }).reduce(function (a, t) { return a + toolPrice(t); }, 0);
+    bar.hidden = false; bar.textContent = '';
+    var l = el('span', null, done.length + ' / ' + S.tools.length + '개 구매 완료 · 남은 금액'); var r = el('b', null, won(left));
+    bar.append(l, r);
+  }
+  function toolLinks(t, cls) {
+    var w = el('div', cls || 'tlinks');
+    (t.links || []).filter(function (l) { return safeUrl(l.url) && /^https:/.test(l.url); }).forEach(function (l) { var a = el('a', 'tlink', (l.label || '구매 링크') + ' ↗'); a.href = l.url; a.target = '_blank'; a.rel = 'noopener'; a.onclick = function (e) { e.stopPropagation(); }; w.append(a); });
+    return w;
+  }
+  function renderToolsMobile(tl, cats, admin) {
+    cats.filter(function (c) { return F.tool === 'all' || F.tool === c; }).forEach(function (c) {
+      var list = S.tools.filter(function (t) { return t.category === c; });
+      var h = el('div', 'mcat'); h.append(el('b', null, c), el('span', null, list.length + '개 · ' + won(list.reduce(function (a, t) { return a + toolPrice(t); }, 0)))); tl.append(h);
+      var box = el('div', 'mlist');
+      list.forEach(function (t) {
+        var row = el('div', 'mrow' + (S.checks[t.id] ? ' done' : '')); row.setAttribute('role', 'button'); row.tabIndex = 0; row.setAttribute('aria-expanded', toolOpen[t.id] ? 'true' : 'false');
+        var n = el('div', 'mn'); n.append(el('b', null, t.name)); var sub = t.spec || t.note; if (sub) n.append(el('small', null, sub));
+        var pr = toolPrice(t);
+        row.append(checkBox(t, row), n, el('span', 'mp', pr ? won(pr) : ''), el('span', 'mar', toolOpen[t.id] ? '⌃' : '⌄'));
+        var det = el('div', 'mdet'); det.hidden = !toolOpen[t.id];
+        var parts = (t.parts || []).filter(function (p) { return p.name; });
+        if (t.spec && t.note) det.append(el('p', 'mspec', t.spec));
+        if (parts.length) { var pl = el('div', 'mparts'); pl.append(el('p', 'tcap', '기본 세팅 기준')); parts.forEach(function (p) { var d = el('div'); d.append(el('span', null, p.name), el('span', null, p.price ? won(p.price) : '')); pl.append(d); }); det.append(pl); }
+        if (t.note) { var tp = el('p', 'tnote'); tp.append(el('b', null, 'TIP'), ' ' + t.note); det.append(tp); }
+        if (t.shop) det.append(el('p', 'mshop', '구매처 · ' + t.shop));
+        var lk = toolLinks(t); if (lk.children.length) det.append(lk);
+        if (admin) { var e = el('button', 'tedit', '수정'); e.type = 'button'; e.onclick = function () { openTool(t); }; det.append(e); }
+        if (!det.children.length) det.append(el('p', 'mshop', '추가 정보가 없어요.'));
+        function tog() { toolOpen[t.id] = !toolOpen[t.id]; det.hidden = !toolOpen[t.id]; row.setAttribute('aria-expanded', toolOpen[t.id] ? 'true' : 'false'); row.lastChild.textContent = toolOpen[t.id] ? '⌃' : '⌄'; }
+        row.onclick = tog; row.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } };
+        box.append(row, det);
+      });
+      tl.append(box);
+    });
+  }
   function renderTools() {
     var admin = !!(S.profile && S.profile.is_admin);
     $('#toolAdd').hidden = !admin; $('#toolAdd').onclick = function () { openTool(null); };
@@ -395,19 +455,21 @@
     var tc = $('#toolCat'); tc.textContent = '';
     tc.append(chip('전체', F.tool === 'all', function () { F.tool = 'all'; renderTools(); }, S.tools.length));
     cats.forEach(function (c) { tc.append(chip(c, F.tool === c, function () { F.tool = c; renderTools(); }, S.tools.filter(function (t) { return t.category === c; }).length)); });
-    var tl = $('#tools'); tl.textContent = '';
+    var tl = $('#tools'); tl.textContent = ''; renderToolBar();
+    if (MQ.matches) { renderToolsMobile(tl, cats, admin); if (!S.tools.length) tl.append(el('div', 'empty', '등록된 공구가 없어요.')); return; }
     var wrap = el('div', 'ttable-wrap'), tb = el('table', 'ttable'), th = el('thead'), hr = el('tr');
-    ['공구', '기본 세팅 기준', '가격', '브랜드·종류', '비고', '구매처'].concat(admin ? [''] : []).forEach(function (n, i) { var c = el('th', i === 0 ? 'c-name' : (i === 2 ? 'c-price' : null), n); hr.append(c); });
+    var ck = el('th', 'c-chk', '구매'); hr.append(ck); ['공구', '기본 세팅 기준', '가격', '브랜드·종류', '비고', '구매처'].concat(admin ? [''] : []).forEach(function (n, i) { var c = el('th', i === 0 ? 'c-name' : (i === 2 ? 'c-price' : null), n); hr.append(c); });
     th.append(hr); tb.append(th);
     cats.filter(function (c) { return F.tool === 'all' || F.tool === c; }).forEach(function (c) {
       var list = S.tools.filter(function (t) { return t.category === c; });
-      var body = el('tbody'), gr = el('tr', 'tgrow'), gc = el('td'); gc.colSpan = admin ? 7 : 6;
+      var body = el('tbody'), gr = el('tr', 'tgrow'), gc = el('td'); gc.colSpan = admin ? 8 : 7;
       var gl = el('div', 'tgl'); gl.append(el('b', null, c), el('span', null, list.length + '개 · 소계 ' + won(list.reduce(function (a, t) { return a + toolPrice(t); }, 0)))); gc.append(gl); gr.append(gc); body.append(gr);
       list.forEach(function (t) {
         var parts = (t.parts || []).length ? t.parts : [{ name: '', price: null }], n = parts.length;
         parts.forEach(function (p, k) {
           var tr = el('tr', k === n - 1 ? 'tlast' : null);
           function cell(cls, content, span) { var td = el('td', cls); if (content != null) { if (typeof content === 'string') td.textContent = content; else td.append(content); } if (span > 1) td.rowSpan = span; tr.append(td); return td; }
+          if (k === 0) { var ckc = el('td', 'c-chk'); ckc.rowSpan = n; ckc.append(checkBox(t, null)); tr.append(ckc); }
           if (k === 0) {
             var nm = el('div'); nm.append(el('div', null, t.name));
             var ml = (t.links || []).filter(function (l) { return safeUrl(l.url) && /^https:/.test(l.url); });
@@ -425,7 +487,7 @@
           }
           body.append(tr);
         });
-        if (n > 1) { var st = el('tr', 'tsub'); var sc = el('td', 'c-name'); st.append(sc); var s1 = el('td', 'c-pick', '합계'); var s2 = el('td', 'c-price', won(toolPrice(t))); st.append(s1, s2); var rest = el('td'); rest.colSpan = admin ? 4 : 3; st.append(rest); body.append(st);
+        if (n > 1) { var st = el('tr', 'tsub'); st.append(el('td', 'c-chk')); var sc = el('td', 'c-name'); st.append(sc); var s1 = el('td', 'c-pick', '합계'); var s2 = el('td', 'c-price', won(toolPrice(t))); st.append(s1, s2); var rest = el('td'); rest.colSpan = admin ? 4 : 3; st.append(rest); body.append(st);
           body.lastChild.previousSibling.className = ''; }
       });
       tb.append(body);
