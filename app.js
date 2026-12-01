@@ -18,14 +18,53 @@
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
   function has(hay, q) { return norm(hay).indexOf(norm(q)) > -1; }
   var CAT = { ac: '에어컨', washer: '세탁기', other: '기타' };
-  function zoomable(url, alt) {
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function svgEl(t, a) { var e = document.createElementNS(SVGNS, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
+  // 사진 위 표시(동그라미·화살표·글자)를 SVG로 그리기. 좌표는 원본 사진 픽셀 기준
+  function drawMarks(svg, marks, w, h) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (!w || !h) { svg.style.display = 'none'; return; }
+    svg.style.display = ''; svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h); svg.setAttribute('preserveAspectRatio', 'none');
+    var sw = Math.max(w, h) * 0.007;
+    (marks || []).forEach(function (m) {
+      var c = m.c || '#E5322D';
+      if (m.t === 'circle') {
+        svg.append(svgEl('ellipse', { cx: m.x, cy: m.y, rx: Math.max(m.rx, sw * 2), ry: Math.max(m.ry, sw * 2), fill: 'none', stroke: 'rgba(0,0,0,.35)', 'stroke-width': sw * 1.9 }));
+        svg.append(svgEl('ellipse', { cx: m.x, cy: m.y, rx: Math.max(m.rx, sw * 2), ry: Math.max(m.ry, sw * 2), fill: 'none', stroke: c, 'stroke-width': sw }));
+      } else if (m.t === 'arrow') {
+        var dx = m.x2 - m.x1, dy = m.y2 - m.y1, L = Math.sqrt(dx * dx + dy * dy) || 1, ux = dx / L, uy = dy / L, hl = Math.min(L * 0.45, sw * 5), hw = hl * 0.6;
+        var bx = m.x2 - ux * hl, by = m.y2 - uy * hl;
+        var pts = [m.x2 + ',' + m.y2, (bx - uy * hw) + ',' + (by + ux * hw), (bx + uy * hw) + ',' + (by - ux * hw)].join(' ');
+        svg.append(svgEl('line', { x1: m.x1, y1: m.y1, x2: bx, y2: by, stroke: 'rgba(0,0,0,.35)', 'stroke-width': sw * 1.9, 'stroke-linecap': 'round' }));
+        svg.append(svgEl('polygon', { points: pts, fill: 'rgba(0,0,0,.35)', stroke: 'rgba(0,0,0,.35)', 'stroke-width': sw * 0.9, 'stroke-linejoin': 'round' }));
+        svg.append(svgEl('line', { x1: m.x1, y1: m.y1, x2: bx, y2: by, stroke: c, 'stroke-width': sw, 'stroke-linecap': 'round' }));
+        svg.append(svgEl('polygon', { points: pts, fill: c }));
+      } else if (m.t === 'text') {
+        var t = svgEl('text', { x: m.x, y: m.y, fill: c, stroke: '#000', 'stroke-width': sw * 0.9, 'paint-order': 'stroke', 'font-size': sw * 6.5, 'font-weight': 800, 'text-anchor': 'middle', 'dominant-baseline': 'middle', 'font-family': 'Pretendard, sans-serif' });
+        t.textContent = m.s || ''; svg.append(t);
+      }
+    });
+  }
+  function markedImg(url, alt, marks, size) {
+    var mk = el('span', 'mk'); var i = el('img'); i.loading = 'lazy'; i.src = url; i.alt = alt || ''; var sv = svgEl('svg', { 'aria-hidden': 'true' }); mk.append(i, sv);
+    function paint(w, h) { drawMarks(sv, marks, w, h); }
+    if (marks && marks.length) { if (size && size[0]) paint(size[0], size[1]); else i.addEventListener('load', function () { paint(i.naturalWidth, i.naturalHeight); }); }
+    else sv.style.display = 'none';
+    mk._paint = paint; return mk;
+  }
+  function zoomable(url, alt, marks, size) {
     var b = el('button'); b.type = 'button'; b.setAttribute('aria-label', '사진 크게 보기');
-    var i = el('img'); i.loading = 'lazy'; i.src = url; i.alt = alt || ''; b.append(i);
-    b.onclick = function () { $('#lbimg').src = url; openOv('#lb'); };
+    b.append(markedImg(url, alt, marks, size));
+    b.onclick = function () {
+      var li = $('#lbimg'), ls = $('#lbsvg'); li.src = url; li.alt = alt || '';
+      if (marks && marks.length) { var p = function () { drawMarks(ls, marks, (size && size[0]) || li.naturalWidth, (size && size[1]) || li.naturalHeight); }; if (li.complete && li.naturalWidth) p(); else li.onload = p; }
+      else drawMarks(ls, [], 0, 0);
+      openOv('#lb');
+    };
     return b;
   }
   /* 오버레이(사진 확대·모달): 폰 뒤로가기로 닫기 */
-  var OVS = ['#lb', '#ledModal', '#modal', '#pwModal', '#toolModal'];
+  var OVS = ['#lb', '#ledModal', '#modal', '#pwModal', '#toolModal', '#annot'];
   function openOv(sel, sub) { var m = $(sel); var was = !m.hidden; m.hidden = false; if (!was || sub) history.pushState({ ov: sel, sub: sub || null }, ''); }
   function closeOv(sel, how) {
     var m = $(sel); if (m.hidden) return; m.hidden = true;
@@ -132,14 +171,14 @@
   /* ---------- 라우팅 ---------- */
   function route() {
     var h = (location.hash || '#home').slice(1) || 'home';
-    var key = h, arg = null, m = h.match(/^(model|post|manual)-(.+)$/) || h.match(/^(errors|mot)\/(.+)$/);
+    var key = h, arg = null, m = h.match(/^(model|post|manual)-(.+)$/) || h.match(/^(errors|mot|edit)\/(.+)$/);
     if (m) { key = m[1]; arg = m[2]; }
-    if (key === 'admin' && !(S.profile && S.profile.is_admin)) key = 'home';
+    if ((key === 'admin' || key === 'edit') && !(S.profile && S.profile.is_admin)) key = 'home';
     if (S.loaded && !canView(key)) { key = 'home'; arg = null; }
     document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('on'); });
     var sec = document.getElementById('v-' + key) || document.getElementById('v-home');
     sec.classList.add('on');
-    var nav = { model: 'models', post: 'tips', manual: 'manuals', mot: 'manuals', search: '' }[key]; if (nav === undefined) nav = key;
+    var nav = { model: 'models', post: 'tips', manual: 'manuals', mot: 'manuals', edit: 'models', search: '' }[key]; if (nav === undefined) nav = key;
     document.querySelectorAll('[data-v]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-v') === nav); });
     if (!S.loaded && key !== 'home' && key !== 'admin') { var box = sec.querySelector('.detail,.models,.posts,.mans,.result'); if (box) { box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…')); } }
     else {
@@ -153,9 +192,10 @@
       if (key === 'mot') renderMot(arg);
       if (key === 'manual') renderManual(arg);
       if (key === 'admin') loadAccounts();
+      if (key === 'edit') renderEditor(arg);
       if (key === 'errors') renderErrors(arg ? decodeURIComponent(arg) : null);
     }
-    window.scrollTo(0, 0);
+    if (key !== 'edit') window.scrollTo(0, 0);
   }
   window.addEventListener('hashchange', route);
 
@@ -202,6 +242,7 @@
   function chip(label, on, fn, n) { var b = el('button', 'chip', label); b.type = 'button'; b.setAttribute('aria-pressed', on ? 'true' : 'false'); if (n != null) b.append(el('span', 'n', String(n))); b.onclick = fn; return b; }
   function modelsIn(filter) { return S.models.filter(function (m) { var b = brandOf(m), g = groupOf(b), c = catOf(g); return filter(m, b, g, c); }); }
   function renderModels() {
+    $('#newGuide').hidden = !(S.profile && S.profile.is_admin);
     var fc = $('#fCat'), fg = $('#fGroup'), fb = $('#fBrand'), l = $('#mlist');
     fc.textContent = ''; fg.textContent = ''; fb.textContent = ''; l.textContent = '';
     S.cats.forEach(function (c) {
@@ -264,6 +305,7 @@
     var h = el('div', 'page-h'), hh = el('div'), meta = el('div', 'chips');
     meta.append(el('span', 'tag ac', g.name || ''), el('span', 'tag', b.name || ''));
     hh.append(el('h1', null, m.name), meta); if (m.spec) hh.append(el('p', null, m.spec)); h.append(hh);
+    if (S.profile && S.profile.is_admin) { var eb = el('a', 'btn line', '✎ 가이드 편집'); eb.href = '#edit/' + m.id; h.append(eb); }
     d.append(back, h);
     var vids = el('div', 'videos'); vids.append(videoBox(m.disassembly_video_url, '분해'), videoBox(m.assembly_video_url, '조립'));
     if (m.disassembly_video_url || m.assembly_video_url) d.append(vids);
@@ -284,10 +326,11 @@
       c.append(hd);
       if (s.text) { var tx = el('div', 'tx'); var lines = String(s.text).split('\n'); tx.append(el('span', 'first', lines[0])); if (lines.length > 1) tx.append('\n' + lines.slice(1).join('\n')); c.append(tx); }
       var caps = Array.isArray(s.caps) ? s.caps : [];
-      var shots = (s.images || []).map(function (u, j) { return { u: safeUrl(typeof u === 'object' && u ? u.u : u), cap: caps[j] || '' }; }).filter(function (x) { return x.u; });
+      var mks = Array.isArray(s.marks) ? s.marks : [], szs = Array.isArray(s.sizes) ? s.sizes : [];
+      var shots = (s.images || []).map(function (u, j) { return { u: safeUrl(typeof u === 'object' && u ? u.u : u), cap: caps[j] || '', mk: mks[j] || null, sz: szs[j] || null }; }).filter(function (x) { return x.u; });
       if (shots.length) {
         var g2 = el('div', 'shots');
-        shots.forEach(function (x, j) { var f = el('figure', 'shot'); f.append(zoomable(x.u, m.name + ' ' + (i + 1) + '단계 사진 ' + (j + 1))); if (x.cap) f.append(el('figcaption', null, x.cap)); g2.append(f); });
+        shots.forEach(function (x, j) { var f = el('figure', 'shot'); f.append(zoomable(x.u, m.name + ' ' + (i + 1) + '단계 사진 ' + (j + 1), x.mk, x.sz)); if (x.cap) f.append(el('figcaption', null, x.cap)); g2.append(f); });
         c.append(g2);
       }
       wrap.append(c);
@@ -295,6 +338,196 @@
     d.append(el('h2', null, '단계별 사진 가이드 · ' + steps.length + '단계'), ph, wrap);
   }
 
+  /* ---------- 가이드 만들기·편집 (관리자) ---------- */
+  var ED = null; // 편집 중인 가이드 { id, brand_id, name, spec, cautions, mistakes, steps:[{phase,text,imgs:[{u,cap,mk,w,h}]}], dirty }
+  var PHASES = ['모델 소개', '분해', '보양·세척', '조립', '조립 참고·주의사항'];
+  window.addEventListener('beforeunload', function (e) { if (ED && ED.dirty) { e.preventDefault(); e.returnValue = ''; } });
+  function edDirty() { if (ED) { ED.dirty = true; var b = $('#edSave'); if (b) b.textContent = '저장하기 •'; } }
+  async function renderEditor(id) {
+    var box = $('#editor');
+    if (!ED || ED.key !== id) {
+      box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…'));
+      if (id === 'new') ED = { key: 'new', id: null, brand_id: '', name: '', spec: '', cautions: [], mistakes: [], steps: [{ phase: '모델 소개', text: '', imgs: [] }], dirty: false };
+      else {
+        var r = await sb.from('models').select('*').eq('id', id).maybeSingle();
+        if (r.error || !r.data) { box.textContent = ''; box.append(el('div', 'empty', '가이드를 찾을 수 없어요.')); return; }
+        var m = r.data;
+        ED = { key: id, id: m.id, brand_id: m.brand_id, name: m.name || '', spec: m.spec || '', cautions: m.cautions || [], mistakes: m.mistakes || [], dirty: false,
+          steps: (Array.isArray(m.steps) ? m.steps : []).map(function (st) {
+            var caps = st.caps || [], mks = st.marks || [], sz = st.sizes || [];
+            return { phase: st.phase || '', text: st.text || '', imgs: (st.images || []).map(function (u, j) { return { u: typeof u === 'object' && u ? u.u : u, cap: caps[j] || '', mk: mks[j] || [], w: (sz[j] || [])[0] || 0, h: (sz[j] || [])[1] || 0 }; }) };
+          }) };
+        if (!ED.steps.length) ED.steps.push({ phase: '모델 소개', text: '', imgs: [] });
+      }
+    }
+    drawEditor();
+  }
+  function edBrandSelects(wrap) {
+    var b0 = S.brands.find(function (b) { return b.id === ED.brand_id; }), g0 = b0 && S.groups.find(function (g) { return g.id === b0.group_id; });
+    var cat = el('select'), grp = el('select'), br = el('select');
+    function opts(sel, list, cur, ph) { sel.textContent = ''; var o = el('option', null, ph); o.value = ''; sel.append(o); list.forEach(function (x) { var op = el('option', null, x.name); op.value = x.id; if (x.id === cur) op.selected = true; sel.append(op); }); }
+    var cCur = g0 ? g0.category_id : '', gCur = g0 ? g0.id : '';
+    function fill() {
+      opts(cat, S.cats, cCur, '품목 선택');
+      opts(grp, S.groups.filter(function (g) { return g.category_id === cCur; }), gCur, '형태 선택');
+      opts(br, S.brands.filter(function (b) { return b.group_id === gCur; }), ED.brand_id, '제조사 선택');
+    }
+    cat.onchange = function () { cCur = cat.value; gCur = ''; ED.brand_id = ''; fill(); edDirty(); };
+    grp.onchange = function () { gCur = grp.value; ED.brand_id = ''; fill(); edDirty(); };
+    br.onchange = function () { ED.brand_id = br.value; edDirty(); };
+    fill();
+    var row = el('div', 'grid3'); [['품목', cat], ['형태', grp], ['제조사', br]].forEach(function (x) { var f = el('div', 'fld'); f.append(el('label', null, x[0]), x[1]); row.append(f); });
+    wrap.append(row);
+  }
+  function fld(label, input) { var f = el('div', 'fld'); f.append(el('label', null, label), input); return f; }
+  function drawEditor() {
+    var box = $('#editor'); box.textContent = '';
+    var back = el('button', 'back', '← 돌아가기'); back.type = 'button';
+    back.onclick = function () { if (ED.dirty && !confirm('저장하지 않은 내용이 있어요. 그냥 나갈까요?')) return; var k = ED.id; ED = null; location.hash = k ? 'model-' + k : 'models'; };
+    var h = el('div', 'page-h'); var hh = el('div'); hh.append(el('h1', null, ED.id ? '가이드 편집' : '새 가이드 만들기'), el('p', null, '사진 올리고 → 설명 쓰고 → 「표시하기」로 나사 위치를 표시하세요')); h.append(hh);
+    box.append(back, h);
+    // 기본 정보
+    var info = el('div', 'card form'); info.append(el('h2', null, '기본 정보'));
+    edBrandSelects(info);
+    var nm = el('input'); nm.value = ED.name; nm.placeholder = '예: 무풍 갤러리'; nm.oninput = function () { ED.name = nm.value; edDirty(); };
+    var sp = el('input'); sp.value = ED.spec; sp.placeholder = '예: 2구 스탠드 · 2019~2022년형'; sp.oninput = function () { ED.spec = sp.value; edDirty(); };
+    info.append(fld('모델 이름', nm), fld('한 줄 설명', sp));
+    var ca = el('textarea'); ca.rows = 3; ca.value = ED.cautions.join('\n'); ca.placeholder = '한 줄에 하나씩'; ca.oninput = function () { ED.cautions = ca.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); edDirty(); };
+    var mi = el('textarea'); mi.rows = 3; mi.value = ED.mistakes.join('\n'); mi.placeholder = '한 줄에 하나씩'; mi.oninput = function () { ED.mistakes = mi.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); edDirty(); };
+    var two = el('div', 'grid2'); two.append(fld('작업 전 주의사항', ca), fld('자주 하는 실수', mi)); info.append(two);
+    box.append(info);
+    // 단계
+    var dl = el('datalist'); dl.id = 'edPhases'; PHASES.forEach(function (p) { var o = el('option'); o.value = p; dl.append(o); }); box.append(dl);
+    var list = el('div', 'ed-steps');
+    ED.steps.forEach(function (st, i) { list.append(edStep(st, i)); });
+    box.append(el('h2', null, '단계 · ' + ED.steps.length + '개'), list);
+    var add = el('button', 'btn line wide', '+ 단계 추가'); add.type = 'button';
+    add.onclick = function () { var last = ED.steps[ED.steps.length - 1]; ED.steps.push({ phase: last ? last.phase : '분해', text: '', imgs: [] }); edDirty(); drawEditor(); var c = document.getElementById('ed-st-' + (ED.steps.length - 1)); if (c) c.scrollIntoView({ behavior: 'smooth' }); };
+    box.append(add);
+    var bar = el('div', 'ed-bar'); var msg = el('span', 'hint', ED.dirty ? '저장하지 않은 변경이 있어요' : '');
+    msg.id = 'edMsg';
+    var sv = el('button', 'btn', ED.dirty ? '저장하기 •' : '저장하기'); sv.type = 'button'; sv.id = 'edSave'; sv.onclick = edSave;
+    bar.append(msg, sv); box.append(bar);
+  }
+  function edStep(st, i) {
+    var c = el('article', 'card ed-step'); c.id = 'ed-st-' + i;
+    var hd = el('div', 'ed-hd'); hd.append(el('b', null, (i + 1) + '단계'));
+    var ph = el('input', 'ed-ph'); ph.value = st.phase; ph.setAttribute('list', 'edPhases'); ph.placeholder = '구분 (분해·조립 등)'; ph.oninput = function () { st.phase = ph.value; edDirty(); };
+    hd.append(ph);
+    function mv(d) { var j = i + d; if (j < 0 || j >= ED.steps.length) return; var t = ED.steps[i]; ED.steps[i] = ED.steps[j]; ED.steps[j] = t; edDirty(); drawEditor(); var x = document.getElementById('ed-st-' + j); if (x) x.scrollIntoView({ block: 'center' }); }
+    var up = el('button', 'ib', '↑'); up.type = 'button'; up.title = '위로'; up.onclick = function () { mv(-1); };
+    var dn = el('button', 'ib', '↓'); dn.type = 'button'; dn.title = '아래로'; dn.onclick = function () { mv(1); };
+    var del = el('button', 'ib danger', '삭제'); del.type = 'button'; del.onclick = function () { if (!confirm((i + 1) + '단계를 지울까요?')) return; ED.steps.splice(i, 1); edDirty(); drawEditor(); };
+    hd.append(up, dn, del); c.append(hd);
+    var tx = el('textarea'); tx.rows = 3; tx.value = st.text; tx.placeholder = '첫 줄은 굵은 제목으로 보여요.\n예) 하단 커버 분리\n· 나사 4개 풀고 아래로 당기기'; tx.oninput = function () { st.text = tx.value; edDirty(); };
+    c.append(tx);
+    var g = el('div', 'ed-imgs');
+    st.imgs.forEach(function (im, j) {
+      var f = el('figure', 'ed-img');
+      var pv = markedImg(im.u, '', im.mk, im.w ? [im.w, im.h] : null); var pb = el('button', 'ed-pv'); pb.type = 'button'; pb.append(pv); pb.title = '표시하기';
+      pb.onclick = function () { annotate(im, function () { edDirty(); drawEditor(); }); };
+      var cap = el('input'); cap.value = im.cap; cap.placeholder = '사진 설명 (선택)'; cap.oninput = function () { im.cap = cap.value; edDirty(); };
+      var acts = el('div', 'ed-acts');
+      var mk = el('button', 'ib pri', '✎ 표시하기' + (im.mk && im.mk.length ? ' (' + im.mk.length + ')' : '')); mk.type = 'button'; mk.onclick = pb.onclick;
+      function mvi(d) { var k = j + d; if (k < 0 || k >= st.imgs.length) return; var t = st.imgs[j]; st.imgs[j] = st.imgs[k]; st.imgs[k] = t; edDirty(); drawEditor(); }
+      var l = el('button', 'ib', '←'); l.type = 'button'; l.title = '앞으로'; l.onclick = function () { mvi(-1); };
+      var r = el('button', 'ib', '→'); r.type = 'button'; r.title = '뒤로'; r.onclick = function () { mvi(1); };
+      var x = el('button', 'ib danger', '빼기'); x.type = 'button'; x.onclick = function () { if (!confirm('이 사진을 이 단계에서 뺄까요?')) return; st.imgs.splice(j, 1); edDirty(); drawEditor(); };
+      acts.append(mk, l, r, x);
+      f.append(pb, acts, cap); g.append(f);
+    });
+    var up2 = el('label', 'ed-add'); var fi = el('input'); fi.type = 'file'; fi.accept = 'image/*'; fi.multiple = true; fi.hidden = true;
+    up2.append(fi, el('span', null, '＋'), el('small', null, '사진 추가'));
+    fi.onchange = function () { edUpload(st, Array.prototype.slice.call(fi.files || [])); fi.value = ''; };
+    g.append(up2); c.append(g);
+    return c;
+  }
+  function shrink(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () {
+        var max = 1600, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+        var cw = Math.round(w * k), ch = Math.round(h * k), cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+        cv.getContext('2d').drawImage(im, 0, 0, cw, ch); URL.revokeObjectURL(url);
+        cv.toBlob(function (b) { b ? res({ blob: b, w: cw, h: ch }) : rej(new Error('변환 실패')); }, 'image/jpeg', 0.82);
+      };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error('사진을 읽지 못했어요')); };
+      im.src = url;
+    });
+  }
+  async function edUpload(st, files) {
+    if (!files.length) return;
+    var msg = $('#edMsg'), done = 0, fail = 0, folder = 'guide/u/' + (ED.id || 'new-' + Date.now().toString(36));
+    for (var i = 0; i < files.length; i++) {
+      if (msg) msg.textContent = '사진 올리는 중… ' + (i + 1) + ' / ' + files.length;
+      try {
+        var sm = await shrink(files[i]);
+        var path = folder + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) + '.jpg';
+        var up = await sb.storage.from('teardown-steps').upload(path, sm.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
+        if (up.error) throw up.error;
+        var pub = sb.storage.from('teardown-steps').getPublicUrl(path).data.publicUrl;
+        st.imgs.push({ u: pub, cap: '', mk: [], w: sm.w, h: sm.h }); done++;
+      } catch (e) { fail++; }
+    }
+    edDirty(); drawEditor();
+    var m2 = $('#edMsg'); if (m2) m2.textContent = done + '장 올렸어요' + (fail ? ' · ' + fail + '장 실패' : '') + ' · 저장하기를 눌러야 반영돼요';
+  }
+  async function edSave() {
+    var msg = $('#edMsg'), btn = $('#edSave');
+    if (!ED.brand_id) { msg.textContent = '품목·형태·제조사를 골라 주세요.'; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    if (!ED.name.trim()) { msg.textContent = '모델 이름을 넣어 주세요.'; window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    var steps = ED.steps.filter(function (st) { return st.text.trim() || st.imgs.length; }).map(function (st) {
+      return { phase: st.phase.trim(), text: st.text.trim(), images: st.imgs.map(function (x) { return x.u; }), caps: st.imgs.map(function (x) { return x.cap || ''; }),
+        marks: st.imgs.map(function (x) { return x.mk || []; }), sizes: st.imgs.map(function (x) { return [x.w || 0, x.h || 0]; }) };
+    });
+    var row = { brand_id: ED.brand_id, name: ED.name.trim(), spec: ED.spec.trim() || null, cautions: ED.cautions, mistakes: ED.mistakes, steps: steps };
+    btn.disabled = true; msg.textContent = '저장 중…';
+    var r = ED.id ? await sb.from('models').update(row).eq('id', ED.id).select('id').single() : await sb.from('models').insert(row).select('id').single();
+    btn.disabled = false;
+    if (r.error) { msg.textContent = '저장하지 못했어요: ' + r.error.message; return; }
+    var isNew = !ED.id; ED.id = r.data.id; ED.dirty = false; btn.textContent = '저장하기'; msg.textContent = '저장했어요 · ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' });
+    toast('가이드를 저장했어요');
+    var lr = await sb.from('models').select('id,brand_id,name,spec,video_note,disassembly_video_url,assembly_video_url,updated_at,thumb:steps->0->images->0').eq('id', ED.id).single();
+    if (lr.data) { var k = S.models.findIndex(function (x) { return x.id === ED.id; }); if (k > -1) S.models[k] = lr.data; else S.models.push(lr.data); renderCounts(); }
+    if (isNew) { ED.key = ED.id; history.replaceState(null, '', '#edit/' + ED.id); }
+  }
+  /* 사진에 표시하기 */
+  var AN = { tool: 'circle', color: '#E5322D', marks: [], im: null, done: null, w: 0, h: 0, cur: null };
+  function annotate(im, done) {
+    AN.im = im; AN.done = done; AN.marks = JSON.parse(JSON.stringify(im.mk || [])); AN.cur = null;
+    var img = $('#anImg'); img.onload = function () { AN.w = img.naturalWidth; AN.h = img.naturalHeight; anDraw(); };
+    img.src = im.u; if (img.complete && img.naturalWidth) { AN.w = img.naturalWidth; AN.h = img.naturalHeight; }
+    anDraw(); openOv('#annot');
+  }
+  function anDraw() { drawMarks($('#anSvg'), AN.cur ? AN.marks.concat([AN.cur]) : AN.marks, AN.w, AN.h); $('#anSvg').style.display = ''; $('#anSvg').setAttribute('viewBox', '0 0 ' + (AN.w || 1) + ' ' + (AN.h || 1)); }
+  function anPt(e) { var r = $('#anSvg').getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * AN.w, y: (e.clientY - r.top) / r.height * AN.h }; }
+  (function () {
+    var sv = $('#anSvg'), start = null;
+    var HINT = { circle: '사진 위를 끌어서 동그라미를 그리세요.', arrow: '화살표 시작점에서 가리킬 곳까지 끌어주세요.', text: '위 칸에 글자를 쓰고, 넣을 곳을 누르세요.' };
+    document.querySelectorAll('#annot [data-tool]').forEach(function (b) { b.onclick = function () { AN.tool = b.dataset.tool; document.querySelectorAll('#annot [data-tool]').forEach(function (x) { x.classList.toggle('on', x === b); }); $('#anText').hidden = AN.tool !== 'text'; $('#anHint').textContent = HINT[AN.tool]; if (AN.tool === 'text') $('#anText').focus(); }; });
+    document.querySelectorAll('#annot [data-color]').forEach(function (b) { b.onclick = function () { AN.color = b.dataset.color; document.querySelectorAll('#annot [data-color]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+    sv.addEventListener('pointerdown', function (e) {
+      if (!AN.w) return; e.preventDefault(); var p = anPt(e);
+      if (AN.tool === 'text') { var t = $('#anText').value.trim(); if (!t) { $('#anHint').textContent = '먼저 위 칸에 넣을 글자를 써 주세요.'; $('#anText').focus(); return; } AN.marks.push({ t: 'text', x: p.x, y: p.y, s: t, c: AN.color }); anDraw(); return; }
+      start = p; sv.setPointerCapture(e.pointerId);
+    });
+    sv.addEventListener('pointermove', function (e) {
+      if (!start) return; var p = anPt(e);
+      AN.cur = AN.tool === 'circle' ? { t: 'circle', x: (start.x + p.x) / 2, y: (start.y + p.y) / 2, rx: Math.abs(p.x - start.x) / 2, ry: Math.abs(p.y - start.y) / 2, c: AN.color } : { t: 'arrow', x1: start.x, y1: start.y, x2: p.x, y2: p.y, c: AN.color };
+      anDraw();
+    });
+    function end(e) {
+      if (!start) return; var p = anPt(e), s0 = start; start = null; var min = Math.max(AN.w, AN.h) * 0.02;
+      if (AN.tool === 'circle') { var rx = Math.abs(p.x - s0.x) / 2, ry = Math.abs(p.y - s0.y) / 2; if (rx < min && ry < min) { rx = ry = Math.max(AN.w, AN.h) * 0.04; AN.cur = { t: 'circle', x: s0.x, y: s0.y, rx: rx, ry: ry, c: AN.color }; } }
+      else { var d = Math.hypot(p.x - s0.x, p.y - s0.y); if (d < min) AN.cur = null; }
+      if (AN.cur) AN.marks.push(AN.cur); AN.cur = null; anDraw();
+    }
+    sv.addEventListener('pointerup', end); sv.addEventListener('pointercancel', function () { start = null; AN.cur = null; anDraw(); });
+    $('#anUndo').onclick = function () { AN.marks.pop(); anDraw(); };
+    $('#anClear').onclick = function () { if (AN.marks.length && confirm('이 사진의 표시를 전부 지울까요?')) { AN.marks = []; anDraw(); } };
+    $('#anCancel').onclick = function () { closeOv('#annot'); };
+    $('#anSave').onclick = function () { AN.im.mk = AN.marks; AN.im.w = AN.w; AN.im.h = AN.h; closeOv('#annot'); if (AN.done) AN.done(); };
+  })();
   /* ---------- AS 팁 ---------- */
   function renderTips() {
     var c = $('#tcat'); c.textContent = '';

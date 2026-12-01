@@ -77,7 +77,7 @@
 
       <!-- 분해조립 -->
       <section class="view" id="v-models">
-        <div class="page-h"><div><h1>분해조립</h1><p>품목 → 형태 → 제조사 순으로 좁혀 찾아요</p></div></div>
+        <div class="page-h"><div><h1>분해조립</h1><p>품목 → 형태 → 제조사 순으로 좁혀 찾아요</p></div><a class="btn" id="newGuide" href="#edit/new" hidden>+ 새 가이드</a></div>
         <div class="chips" id="fCat" role="group" aria-label="품목"></div>
         <div class="chips" id="fGroup" role="group" aria-label="형태"></div>
         <p class="hint" id="groupDesc"></p>
@@ -113,6 +113,8 @@
       </section>
       <!-- MOT 매뉴얼 (교육센터 안에서 보기) -->
       <section class="view" id="v-mot"><div class="detail"><button type="button" class="back" id="motBack">← 작업매뉴얼 목록</button><p class="hint" id="motCrumb"></p><div id="motHost" class="mot-host"></div></div></section>
+      <!-- 가이드 만들기·편집 (관리자) -->
+      <section class="view" id="v-edit"><div class="detail" id="editor"></div></section>
       <section class="view" id="v-manual"><div class="detail" id="mandetail"></div></section>
 
       <!-- 에러코드 -->
@@ -259,7 +261,32 @@
   </form>
 </div>
 
-<div class="lb" id="lb" hidden><img id="lbimg" alt=""></div>
+<div class="annot" id="annot" role="dialog" aria-modal="true" aria-label="사진에 표시하기" hidden>
+  <div class="an-bar">
+    <div class="an-tools" role="group" aria-label="도구">
+      <button type="button" data-tool="circle" class="on">⭕ 동그라미</button>
+      <button type="button" data-tool="arrow">➜ 화살표</button>
+      <button type="button" data-tool="text">T 글자</button>
+    </div>
+    <div class="an-tools" role="group" aria-label="색">
+      <button type="button" data-color="#E5322D" class="on sw" style="--c:#E5322D" aria-label="빨강"></button>
+      <button type="button" data-color="#FFD400" class="sw" style="--c:#FFD400" aria-label="노랑"></button>
+      <button type="button" data-color="#13B5A6" class="sw" style="--c:#13B5A6" aria-label="민트"></button>
+    </div>
+    <input id="anText" placeholder="글자 내용 (예: 나사 2개)" maxlength="30" hidden>
+    <div class="an-tools">
+      <button type="button" id="anUndo">↶ 되돌리기</button>
+      <button type="button" id="anClear">전부 지우기</button>
+    </div>
+    <div class="an-tools end">
+      <button type="button" id="anCancel" class="ghost">취소</button>
+      <button type="button" id="anSave" class="pri">완료</button>
+    </div>
+  </div>
+  <p class="an-hint" id="anHint">사진 위를 끌어서 동그라미를 그리세요.</p>
+  <div class="an-stage"><span class="mk" id="anMk"><img id="anImg" alt=""><svg id="anSvg"></svg></span></div>
+</div>
+<div class="lb" id="lb" hidden><span class="mk"><img id="lbimg" alt=""><svg id="lbsvg" aria-hidden="true"></svg></span></div>
 <div class="toast" id="toast" role="status"></div>
 
 <script src="supabase.js"></script>
