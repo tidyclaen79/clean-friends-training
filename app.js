@@ -347,12 +347,12 @@
     var box = $('#editor');
     if (!ED || ED.key !== id) {
       box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…'));
-      if (id === 'new') ED = { key: 'new', id: null, brand_id: '', name: '', spec: '', cautions: [], mistakes: [], steps: [{ phase: '모델 소개', text: '', imgs: [] }], dirty: false };
+      if (id === 'new') ED = { key: 'new', id: null, brand_id: '', name: '', spec: '', v1: '', v2: '', cautions: [], mistakes: [], steps: [{ phase: '모델 소개', text: '', imgs: [] }], dirty: false };
       else {
         var r = await sb.from('models').select('*').eq('id', id).maybeSingle();
         if (r.error || !r.data) { box.textContent = ''; box.append(el('div', 'empty', '가이드를 찾을 수 없어요.')); return; }
         var m = r.data;
-        ED = { key: id, id: m.id, brand_id: m.brand_id, name: m.name || '', spec: m.spec || '', cautions: m.cautions || [], mistakes: m.mistakes || [], dirty: false,
+        ED = { key: id, id: m.id, brand_id: m.brand_id, name: m.name || '', spec: m.spec || '', v1: m.disassembly_video_url || '', v2: m.assembly_video_url || '', cautions: m.cautions || [], mistakes: m.mistakes || [], dirty: false,
           steps: (Array.isArray(m.steps) ? m.steps : []).map(function (st) {
             var caps = st.caps || [], mks = st.marks || [], sz = st.sizes || [];
             return { phase: st.phase || '', text: st.text || '', imgs: (st.images || []).map(function (u, j) { return { u: typeof u === 'object' && u ? u.u : u, cap: caps[j] || '', mk: mks[j] || [], w: (sz[j] || [])[0] || 0, h: (sz[j] || [])[1] || 0 }; }) };
@@ -392,6 +392,10 @@
     var nm = el('input'); nm.value = ED.name; nm.placeholder = '예: 무풍 갤러리'; nm.oninput = function () { ED.name = nm.value; edDirty(); };
     var sp = el('input'); sp.value = ED.spec; sp.placeholder = '예: 2구 스탠드 · 2019~2022년형'; sp.oninput = function () { ED.spec = sp.value; edDirty(); };
     info.append(fld('모델 이름', nm), fld('한 줄 설명', sp));
+    var v1 = el('input'); v1.type = 'url'; v1.value = ED.v1; v1.placeholder = '유튜브 링크 붙여넣기 (없으면 비워두기)'; v1.oninput = function () { ED.v1 = v1.value; edDirty(); };
+    var v2 = el('input'); v2.type = 'url'; v2.value = ED.v2; v2.placeholder = '유튜브 링크 붙여넣기 (없으면 비워두기)'; v2.oninput = function () { ED.v2 = v2.value; edDirty(); };
+    var vv = el('div', 'grid2'); vv.append(fld('분해 영상', v1), fld('조립 영상', v2)); info.append(vv);
+    info.append(el('p', 'hint', '영상은 유튜브에 「일부 공개」로 올리고 링크만 붙여넣으면 가이드 위쪽에 바로 재생돼요.'));
     var ca = el('textarea'); ca.rows = 3; ca.value = ED.cautions.join('\n'); ca.placeholder = '한 줄에 하나씩'; ca.oninput = function () { ED.cautions = ca.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); edDirty(); };
     var mi = el('textarea'); mi.rows = 3; mi.value = ED.mistakes.join('\n'); mi.placeholder = '한 줄에 하나씩'; mi.oninput = function () { ED.mistakes = mi.value.split('\n').map(function (x) { return x.trim(); }).filter(Boolean); edDirty(); };
     var two = el('div', 'grid2'); two.append(fld('작업 전 주의사항', ca), fld('자주 하는 실수', mi)); info.append(two);
@@ -481,7 +485,7 @@
       return { phase: st.phase.trim(), text: st.text.trim(), images: st.imgs.map(function (x) { return x.u; }), caps: st.imgs.map(function (x) { return x.cap || ''; }),
         marks: st.imgs.map(function (x) { return x.mk || []; }), sizes: st.imgs.map(function (x) { return [x.w || 0, x.h || 0]; }) };
     });
-    var row = { brand_id: ED.brand_id, name: ED.name.trim(), spec: ED.spec.trim() || null, cautions: ED.cautions, mistakes: ED.mistakes, steps: steps };
+    var row = { brand_id: ED.brand_id, name: ED.name.trim(), spec: ED.spec.trim() || null, disassembly_video_url: ED.v1.trim() || null, assembly_video_url: ED.v2.trim() || null, cautions: ED.cautions, mistakes: ED.mistakes, steps: steps };
     btn.disabled = true; msg.textContent = '저장 중…';
     var r = ED.id ? await sb.from('models').update(row).eq('id', ED.id).select('id').single() : await sb.from('models').insert(row).select('id').single();
     btn.disabled = false;
