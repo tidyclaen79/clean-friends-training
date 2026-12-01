@@ -442,7 +442,7 @@
     g.append(up2); c.append(g);
     return c;
   }
-  function shrink(file) {
+  function shrinkGuide(file) {
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(file), im = new Image();
       im.onload = function () {
@@ -461,7 +461,8 @@
     for (var i = 0; i < files.length; i++) {
       if (msg) msg.textContent = '사진 올리는 중… ' + (i + 1) + ' / ' + files.length;
       try {
-        var sm = await shrink(files[i]);
+        var sm = await shrinkGuide(files[i]);
+        if (!sm.blob || !sm.blob.size) throw new Error('빈 파일');
         var path = folder + '/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) + '.jpg';
         var up = await sb.storage.from('teardown-steps').upload(path, sm.blob, { contentType: 'image/jpeg', cacheControl: '31536000', upsert: false });
         if (up.error) throw up.error;
