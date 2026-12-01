@@ -294,7 +294,18 @@
     else { var a = el('a', null, label + ' 영상 열기'); a.href = safe; a.target = '_blank'; a.rel = 'noopener'; a.style.color = '#fff'; v.append(a); }
     return v;
   }
-  function list(arr) { var u = el('ul'); (arr || []).forEach(function (x) { u.append(el('li', null, x)); }); return u; }
+  // 글 속 링크를 누를 수 있게
+  function linkify(text) {
+    var f = document.createDocumentFragment(), str = String(text == null ? '' : text), re = /https?:\/\/[^\s<>"']+/g, last = 0, m;
+    while ((m = re.exec(str))) {
+      var url = m[0].replace(/[.,)\]]+$/, ''); if (m.index > last) f.append(str.slice(last, m.index));
+      var a = el('a', 'tlink', /youtu\.?be/.test(url) ? '▶ 유튜브 영상 보기' : url); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+      f.append(a); last = m.index + url.length; re.lastIndex = last;
+    }
+    if (last < str.length) f.append(str.slice(last));
+    return f;
+  }
+  function list(arr) { var u = el('ul'); (arr || []).forEach(function (x) { var li = el('li'); li.append(linkify(x)); u.append(li); }); return u; }
   async function renderModel(id) {
     var d = $('#mdetail'); d.textContent = ''; d.append(el('div', 'loading', '불러오는 중…'));
     var r = await sb.from('models').select('*').eq('id', id).maybeSingle();
@@ -324,13 +335,13 @@
       var c = el('article', 'step'); c.id = 'st-' + i;
       var hd = el('div', 'hd'); hd.append(el('span', 'no', (i + 1) + '/' + steps.length), el('span', 'ph', s.phase || ''));
       c.append(hd);
-      if (s.text) { var tx = el('div', 'tx'); var lines = String(s.text).split('\n'); tx.append(el('span', 'first', lines[0])); if (lines.length > 1) tx.append('\n' + lines.slice(1).join('\n')); c.append(tx); }
+      if (s.text) { var tx = el('div', 'tx'); var lines = String(s.text).split('\n'); var fs = el('span', 'first'); fs.append(linkify(lines[0])); tx.append(fs); if (lines.length > 1) tx.append('\n', linkify(lines.slice(1).join('\n'))); c.append(tx); }
       var caps = Array.isArray(s.caps) ? s.caps : [];
       var mks = Array.isArray(s.marks) ? s.marks : [], szs = Array.isArray(s.sizes) ? s.sizes : [];
       var shots = (s.images || []).map(function (u, j) { return { u: safeUrl(typeof u === 'object' && u ? u.u : u), cap: caps[j] || '', mk: mks[j] || null, sz: szs[j] || null }; }).filter(function (x) { return x.u; });
       if (shots.length) {
         var g2 = el('div', 'shots');
-        shots.forEach(function (x, j) { var f = el('figure', 'shot'); f.append(zoomable(x.u, m.name + ' ' + (i + 1) + '단계 사진 ' + (j + 1), x.mk, x.sz)); if (x.cap) f.append(el('figcaption', null, x.cap)); g2.append(f); });
+        shots.forEach(function (x, j) { var f = el('figure', 'shot'); f.append(zoomable(x.u, m.name + ' ' + (i + 1) + '단계 사진 ' + (j + 1), x.mk, x.sz)); if (x.cap) { var fc = el('figcaption'); fc.append(linkify(x.cap)); f.append(fc); } g2.append(f); });
         c.append(g2);
       }
       wrap.append(c);

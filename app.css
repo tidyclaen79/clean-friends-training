@@ -496,3 +496,5 @@ a.man:hover{border-color:var(--teal)}
 .an-stage .mk img{max-width:calc(100vw - 16px);max-height:calc(100vh - 150px);width:auto;user-select:none;-webkit-user-drag:none}
 .an-stage .mk svg{pointer-events:auto;touch-action:none;cursor:crosshair}
 @media (max-width:620px){#editor .grid2{grid-template-columns:1fr}}
+
+.tlink{color:var(--teal);font-weight:700;text-decoration:underline;word-break:break-all}
