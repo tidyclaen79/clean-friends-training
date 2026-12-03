@@ -1071,8 +1071,9 @@
     if (F.ecat === 'tip') base = base.filter(function (c) { return c.tech_tip; });
     else if (F.ecat !== '전체') base = base.filter(function (c) { return (c.category || '기타') === F.ecat; });
     var qk = codeKey(q);
-    var rows = q ? base.filter(function (c) { return codeKey(c.code) === qk; }) : [];
-    var partial = q ? base.filter(function (c) { return codeKey(c.code) !== qk && (has(c.code, q) || has(c.cause, q) || has(c.solution, q) || has(c.tech_tip, q)); }) : base;
+    function exact(c) { return String(c.code).split(/[·,\/]/).some(function (p) { return codeKey(p) === qk; }); }
+    var rows = q ? base.filter(exact) : [];
+    var partial = q ? base.filter(function (c) { return !exact(c) && (has(c.code, q) || has(c.cause, q) || has(c.solution, q) || has(c.tech_tip, q)); }) : base;
     rows = rows.concat(partial);
     var rel = [];
     if (q && looksLikeCode(q)) rel = postsWithCode(q);
