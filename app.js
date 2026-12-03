@@ -1002,7 +1002,17 @@
     base.forEach(function (c) { (c.product_types || []).forEach(function (t) { if (types.indexOf(t) < 0) types.push(t); }); });
     var sel = $('#etype'), keep = sel.value; sel.textContent = ''; sel.append(new Option('전체 형태', ''));
     types.sort().forEach(function (t) { sel.append(new Option(t, t)); }); sel.value = types.indexOf(keep) > -1 ? keep : '';
-    $('#etype').parentNode.hidden = types.length < 2;
+    var wash = F.edev === '세탁기', tc = $('#etchips'); tc.textContent = '';
+    $('#ecode').placeholder = wash ? '예: OE, 4C, 배수, 도어' : '예: E101, 통신, 팬';
+    $('#etype').parentNode.hidden = wash || types.length < 2;
+    tc.hidden = !wash || types.length < 2;
+    if (wash && types.length > 1) {
+      var order = ['드럼', '통돌이']; types.sort(function (a, b) { return (order.indexOf(a) + 1 || 9) - (order.indexOf(b) + 1 || 9); });
+      [''].concat(types).forEach(function (t) {
+        var n = t ? base.filter(function (c) { return (c.product_types || []).indexOf(t) > -1; }).length : base.length;
+        tc.append(chip(t || '전체', sel.value === t, function () { sel.value = t; tc.querySelectorAll('.chip').forEach(function (x, i) { x.setAttribute('aria-pressed', String(i === ([''].concat(types)).indexOf(t))); }); renderCodes(); }, n));
+      });
+    }
     $('#eled').hidden = !ledsOf(brand).length;
     if (!F.ekeep) $('#ecode').value = ''; F.ekeep = false;
     renderCodes();
@@ -1023,7 +1033,7 @@
     });
   }
   function codeCard(c) {
-    var k = el('article', 'code'); var hd = el('div', 'hd'); hd.append(el('b', null, c.code), el('span', 'tag', c.manufacturer + ' ' + c.device_type)); if (c.category) hd.append(el('span', 'tag', c.category)); if (c.tech_tip) hd.append(el('span', 'tag tip', 'Tip'));
+    var k = el('article', 'code'); var hd = el('div', 'hd'); hd.append(el('b', null, c.code), el('span', 'tag', c.manufacturer + ' ' + c.device_type)); if (c.device_type === '세탁기' && c.product_types && c.product_types.length) hd.append(el('span', 'tag ptype' + (c.product_types.length === 1 ? ' only' : ''), c.product_types.length === 1 ? c.product_types[0] + ' 전용' : c.product_types.join('·'))); if (c.category) hd.append(el('span', 'tag', c.category)); if (c.tech_tip) hd.append(el('span', 'tag tip', 'Tip'));
     var rel = postsWithCode(c.code);
     if (rel.length) { var a = el('a', 'rel', '현장 사례 ' + rel.length + '건'); a.href = rel.length === 1 ? '#post-' + rel[0].id : '#errors'; if (rel.length > 1) a.onclick = function (e) { e.preventDefault(); $('#ecode').value = c.code; renderCodes(); setTimeout(function () { var r = $('#erel'); if (!r.hidden) r.scrollIntoView({ behavior: 'smooth' }); }, 50); }; hd.append(a); }
     var dl = el('dl'); dl.append(el('dt', null, '원인'), el('dd', null, c.cause || '-'), el('dt', null, '조치'), el('dd', null, c.solution || '-')); if (c.tech_tip) dl.append(el('dt', null, '현장'), el('dd', 'tipdd', c.tech_tip.replace(/^\[현장\]\s*/, ''))); k.append(hd, dl);

@@ -498,3 +498,7 @@ a.man:hover{border-color:var(--teal)}
 @media (max-width:620px){#editor .grid2{grid-template-columns:1fr}}
 
 .tlink{color:var(--teal);font-weight:700;text-decoration:underline;word-break:break-all}
+.etypes{margin:14px 0 4px}
+.etypes .chip{font-size:15px;padding:9px 16px}
+.tag.ptype{background:#EAF2FB;color:#1D5FA8}
+.tag.ptype.only{background:#FFF1DC;color:#A35A00}
