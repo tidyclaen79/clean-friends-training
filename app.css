@@ -502,3 +502,5 @@ a.man:hover{border-color:var(--teal)}
 .etypes .chip{font-size:15px;padding:9px 16px}
 .tag.ptype{background:#EAF2FB;color:#1D5FA8}
 .tag.ptype.only{background:#FFF1DC;color:#A35A00}
+.code .repair{margin-top:8px;padding:9px 11px;border-radius:10px;background:#F2F6FA;border-left:3px solid var(--navy);font-size:13.5px;line-height:1.55}
+.code .repair b{display:block;color:var(--navy);font-size:12px;margin-bottom:2px}

@@ -1032,11 +1032,17 @@
       g.append(a);
     });
   }
+  function solDd(t) {
+    var dd = el('dd'), parts = String(t || '-').split(/\n?▶ 수리 점검:\s*/);
+    dd.append(el('span', null, parts[0]));
+    if (parts[1]) { var r = el('div', 'repair'); r.append(el('b', null, '수리 점검'), el('span', null, parts[1])); dd.append(r); }
+    return dd;
+  }
   function codeCard(c) {
     var k = el('article', 'code'); var hd = el('div', 'hd'); hd.append(el('b', null, c.code), el('span', 'tag', c.manufacturer + ' ' + c.device_type)); if (c.device_type === '세탁기' && c.product_types && c.product_types.length) hd.append(el('span', 'tag ptype' + (c.product_types.length === 1 ? ' only' : ''), c.product_types.length === 1 ? c.product_types[0] + ' 전용' : c.product_types.join('·'))); if (c.category) hd.append(el('span', 'tag', c.category)); if (c.tech_tip) hd.append(el('span', 'tag tip', 'Tip'));
     var rel = postsWithCode(c.code);
     if (rel.length) { var a = el('a', 'rel', '현장 사례 ' + rel.length + '건'); a.href = rel.length === 1 ? '#post-' + rel[0].id : '#errors'; if (rel.length > 1) a.onclick = function (e) { e.preventDefault(); $('#ecode').value = c.code; renderCodes(); setTimeout(function () { var r = $('#erel'); if (!r.hidden) r.scrollIntoView({ behavior: 'smooth' }); }, 50); }; hd.append(a); }
-    var dl = el('dl'); dl.append(el('dt', null, '원인'), el('dd', null, c.cause || '-'), el('dt', null, '조치'), el('dd', null, c.solution || '-')); if (c.tech_tip) dl.append(el('dt', null, '현장'), el('dd', 'tipdd', c.tech_tip.replace(/^\[현장\]\s*/, ''))); k.append(hd, dl);
+    var dl = el('dl'); dl.append(el('dt', null, '원인'), el('dd', null, c.cause || '-'), el('dt', null, '조치'), solDd(c.solution)); if (c.tech_tip) dl.append(el('dt', null, '현장'), el('dd', 'tipdd', c.tech_tip.replace(/^\[현장\]\s*/, ''))); k.append(hd, dl);
     if (S.profile && S.profile.is_admin) {
       var acts = el('div', 'acts'), ed = el('button', 'btn line sm', '수정'), del = el('button', 'btn line sm', '삭제'); ed.type = del.type = 'button';
       ed.onclick = function () {
@@ -1071,7 +1077,7 @@
     if (F.ecat === 'tip') base = base.filter(function (c) { return c.tech_tip; });
     else if (F.ecat !== '전체') base = base.filter(function (c) { return (c.category || '기타') === F.ecat; });
     var qk = codeKey(q);
-    function exact(c) { return String(c.code).split(/[·,\/]/).some(function (p) { return codeKey(p) === qk; }); }
+    function exact(c) { return String(c.code).split(/[·,\/]/).some(function (p) { return codeKey(p.replace(/\(.*?\)/g, '')) === qk; }); }
     var rows = q ? base.filter(exact) : [];
     var partial = q ? base.filter(function (c) { return !exact(c) && (has(c.code, q) || has(c.cause, q) || has(c.solution, q) || has(c.tech_tip, q)); }) : base;
     rows = rows.concat(partial);
