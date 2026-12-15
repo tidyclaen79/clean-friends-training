@@ -570,7 +570,7 @@
     card.append(tr, el('h1', null, p.title));
     var kv = el('dl', 'kv');
     [['제조사', p.manufacturer], ['제품', p.item], ['모델', p.model], ['증상', p.issue], ['작성', (p.author_name || '-') + ' · ' + fullDate(p.created_at)]].forEach(function (r) { kv.append(el('dt', null, r[0]), el('dd', null, r[1] || '-')); });
-    card.append(kv, el('div', 'post-body', p.content || ''));
+    var pb = el('div', 'post-body'); pb.append(linkify(p.content || '')); card.append(kv, pb);
     var imgs = (p.image_urls || []).map(safeUrl).filter(Boolean);
     if (imgs.length) { var g = el('div', 'imgs' + (imgs.length === 1 ? ' one' : '')); imgs.forEach(function (u) { g.append(zoomable(u, p.title)); }); card.append(g); }
     var canDel = S.user && (p.author_id === S.user.id || (S.profile && S.profile.is_admin));
