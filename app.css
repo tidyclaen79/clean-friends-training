@@ -504,3 +504,35 @@ a.man:hover{border-color:var(--teal)}
 .tag.ptype.only{background:#FFF1DC;color:#A35A00}
 .code .repair{margin-top:8px;padding:9px 11px;border-radius:10px;background:#F2F6FA;border-left:3px solid var(--navy);font-size:13.5px;line-height:1.55}
 .code .repair b{display:block;color:var(--navy);font-size:12px;margin-bottom:2px}
+
+/* 교육자 체크리스트 */
+#clTabs{margin-bottom:12px}
+.chip.cl-add{background:#fff;border-style:dashed;color:var(--teal)}
+#clBox{display:grid;gap:12px}
+.cl-title{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cl-title h2{margin:0;font-size:18px}
+.cl-title .cl-acts{margin-left:auto}
+.cl-acts{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.cl-note{margin:8px 0 0;color:#8A5A00;background:#FFF6E0;border-radius:8px;padding:7px 10px;font-size:14px}
+.cl-sw{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;font-weight:700;cursor:pointer}
+.cl-sw input{width:18px;height:18px;accent-color:var(--teal)}
+.cl-sw small{font-weight:400;color:#6B7A89;font-size:12.5px}
+.cl-sh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.cl-sh h3{margin:0;font-size:16px;color:var(--navy)}
+.cl-sh .n{color:#6B7A89;font-size:13px}
+.cl-sh .cl-acts{margin-left:auto}
+.cl-items{list-style:none;margin:0;padding:0;display:grid}
+.cl-items li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:start;padding:9px 0;border-top:1px solid var(--line)}
+.cl-items li:first-child{border-top:0}
+.cl-items li .cl-inline{grid-column:1/-1}
+.cl-no{width:24px;height:24px;border-radius:50%;background:var(--mint-bg);color:var(--teal);font-weight:800;font-size:12px;display:grid;place-items:center;margin-top:1px}
+.cl-body p{margin:0;line-height:1.5}
+.cl-body small{display:block;color:#8A5A00;font-size:12.5px;margin-top:2px}
+.cl-items .cl-acts{opacity:.55}
+.cl-items li:hover .cl-acts,.cl-items li:focus-within .cl-acts{opacity:1}
+@media (hover:none){.cl-items .cl-acts{opacity:1}}
+@media (max-width:620px){.cl-items li{grid-template-columns:24px minmax(0,1fr) auto;gap:6px}.cl-items .cl-acts{display:grid;grid-template-columns:repeat(2,auto);gap:3px}.cl-items .ib{padding:4px 7px}.cl-title .cl-acts{margin-left:0}}
+.cl-inline{display:grid;gap:6px}
+.cl-inline input,.cl-inline textarea,.cl-addi input,#clBox select{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;background:#fff;width:100%}
+.cl-addi{display:flex;gap:6px;margin-top:8px}
+.cl-addi input{flex:1;min-width:0}

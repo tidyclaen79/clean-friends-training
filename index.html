@@ -52,6 +52,7 @@
       <a class="navlink" href="#manuals" data-v="manuals">작업매뉴얼 <span class="ct" data-count="manuals"></span></a>
       <a class="navlink" href="#errors" data-v="errors">에러코드 <span class="ct" data-count="codes"></span></a>
       <a class="navlink" href="#tools" data-v="tools">공구 구매리스트 <span class="ct" data-count="tools"></span></a>
+      <a class="navlink" href="#checklist" data-v="checklist" id="clNav" hidden>교육자 체크리스트</a>
       <a class="navlink" href="#admin" data-v="admin" id="adminNav" hidden>관리자</a>
     </nav>
 
@@ -157,8 +158,14 @@
       </section>
 
       <!-- 관리자 -->
+      <!-- 교육자 체크리스트 (관리자) -->
+      <section class="view" id="v-checklist">
+        <div class="page-h"><div><h1>교육자 체크리스트</h1><p>교육할 때 빠뜨리지 않게 · 관리자만 보여요</p></div></div>
+        <div class="chips" id="clTabs" role="group" aria-label="체크리스트 선택"></div>
+        <div id="clBox"></div>
+      </section>
       <section class="view" id="v-admin">
-        <div class="page-h"><div><h1>관리자</h1><p>계정 · 매뉴얼 · 에러코드 관리</p></div></div>
+        <div class="page-h"><div><h1>관리자</h1><p>계정 · 매뉴얼 · 에러코드 관리</p></div><a class="btn line" href="#checklist">✓ 교육자 체크리스트</a></div>
         <div class="two">
           <form class="card form" id="accForm">
             <h2>계정 만들기</h2>
