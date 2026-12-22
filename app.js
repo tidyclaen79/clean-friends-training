@@ -142,9 +142,10 @@
       sb.from('required_tools').select('id,category,name,spec,note,shop,links,parts,sort_order').order('sort_order'),
       fetchCodes(),
       sb.from('led_guides').select('id,manufacturer,device_type,title,leds,rows,note,source,sort_order,image').order('sort_order'),
-      sb.from('tool_checks').select('tool_id')
+      sb.from('tool_checks').select('tool_id'),
+      sb.from('checklists').select('id,device,audience')
     ]);
-    var keys = ['cats', 'groups', 'brands', 'models', 'posts', 'manuals', 'tools', 'codes', 'leds', 'checkRows'];
+    var keys = ['cats', 'groups', 'brands', 'models', 'posts', 'manuals', 'tools', 'codes', 'leds', 'checkRows', 'clLists'];
     var failed = 0;
     res.forEach(function (r, i) { if (r.error) { failed++; S[keys[i]] = []; } else S[keys[i]] = r.data || []; });
     if (failed) toast('일부 자료를 못 불러왔어요. 새로고침해 주세요.');
@@ -173,7 +174,7 @@
     var h = (location.hash || '#home').slice(1) || 'home';
     var key = h, arg = null, m = h.match(/^(model|post|manual)-(.+)$/) || h.match(/^(errors|mot|edit)\/(.+)$/);
     if (m) { key = m[1]; arg = m[2]; }
-    if ((key === 'admin' || key === 'edit' || key === 'checklist') && !(S.profile && S.profile.is_admin)) key = 'home';
+    if ((key === 'admin' || key === 'edit') && !(S.profile && S.profile.is_admin)) key = 'home';
     if (S.loaded && !canView(key)) { key = 'home'; arg = null; }
     document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('on'); });
     var sec = document.getElementById('v-' + key) || document.getElementById('v-home');
@@ -546,7 +547,7 @@
     $('#anSave').onclick = function () { AN.im.mk = AN.marks; AN.im.w = AN.w; AN.im.h = AN.h; closeOv('#annot'); if (AN.done) AN.done(); };
   })();
   /* ---------- 교육자 체크리스트 (관리자) ---------- */
-  var CL = { lists: [], secs: [], items: [], cur: null, loaded: false, edit: null };
+  var CK = { lists: [], secs: [], items: [], cur: null, loaded: false, edit: null, prog: {}, view: null, vprog: {}, trainees: null };
   var CL_DEV = { washer_drum: '드럼세탁기', washer_top: '일반세탁기', ac_stand: '스탠드에어컨', ac_wall: '벽걸이에어컨', ac_system: '시스템에어컨', common: '공통', other: '기타' };
   function clShort(c) { return (c.title || '').replace(/^교육자 체크리스트\s*-\s*/, '') || CL_DEV[c.device] || '체크리스트'; }
   async function clLoad() {
@@ -556,12 +557,88 @@
       sb.from('checklist_items').select('*').order('sort_order')
     ]);
     var err = r.find(function (x) { return x.error; }); if (err) throw err.error;
-    CL.lists = r[0].data || []; CL.secs = r[1].data || []; CL.items = r[2].data || []; CL.loaded = true;
-    if (!CL.cur || !CL.lists.some(function (c) { return c.id === CL.cur; })) CL.cur = CL.lists[0] ? CL.lists[0].id : null;
+    CK.lists = r[0].data || []; CK.secs = r[1].data || []; CK.items = r[2].data || []; CK.loaded = true;
+    if (!CK.cur || !CK.lists.some(function (c) { return c.id === CK.cur; })) CK.cur = CK.lists[0] ? CK.lists[0].id : null;
+  }
+  // 교육생이 볼 수 있는 체크리스트 (과정에 맞는 것만)
+  function clCourseOk(dev) {
+    var c = (S.profile && S.profile.courses) || []; if (!c.length) return true;
+    if (/^washer/.test(dev)) return c.indexOf('washer') > -1;
+    if (/^ac/.test(dev)) return c.indexOf('ac') > -1;
+    return true;
+  }
+  function myClLists() {
+    var pr = S.profile || {}; if (pr.is_admin || pr.role !== 'trainee') return [];
+    return (S.clLists || []).filter(function (c) { return (c.audience || []).indexOf('trainee') > -1 && clCourseOk(c.device); });
   }
   async function renderChecklist() {
-    var box = $('#clBox');
-    if (!CL.loaded) { box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…')); try { await clLoad(); } catch (e) { box.textContent = ''; box.append(el('div', 'empty', '불러오지 못했어요: ' + (e.message || e))); return; } }
+    var box = $('#clBox'), adm = !!(S.profile && S.profile.is_admin);
+    if (!adm && !(S.profile && S.profile.role === 'trainee')) { $('#clTabs').textContent = ''; box.textContent = ''; box.append(el('div', 'empty', '볼 수 있는 체크리스트가 없어요.')); return; }
+    if (!CK.loaded) {
+      box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…'));
+      try {
+        await clLoad();
+        if (!adm) {
+          CK.lists = CK.lists.filter(function (c) { return clCourseOk(c.device); });
+          if (!CK.lists.some(function (c) { return c.id === CK.cur; })) CK.cur = CK.lists[0] ? CK.lists[0].id : null;
+          var pr = await sb.from('checklist_progress').select('item_id,status').eq('trainee_id', S.user.id); if (pr.error) throw pr.error;
+          CK.prog = {}; (pr.data || []).forEach(function (p) { CK.prog[p.item_id] = p.status; });
+        }
+      } catch (e) { box.textContent = ''; box.append(el('div', 'empty', '불러오지 못했어요: ' + (e.message || e))); return; }
+    }
+    if (adm) clDraw(); else clDrawTrainee();
+  }
+  function clItemsOf(cid) {
+    var secs = CK.secs.filter(function (s) { return s.checklist_id === cid; }).sort(function (a, b) { return a.sort_order - b.sort_order; });
+    return { secs: secs, items: function (sid) { return CK.items.filter(function (i) { return i.section_id === sid; }).sort(function (a, b) { return a.sort_order - b.sort_order; }); } };
+  }
+  function clDoneCount(cid, prog) {
+    var ids = CK.secs.filter(function (s) { return s.checklist_id === cid; }).map(function (s) { return s.id; });
+    var all = CK.items.filter(function (i) { return ids.indexOf(i.section_id) > -1; });
+    return { done: all.filter(function (i) { return prog && prog[i.id] === 'done'; }).length, total: all.length };
+  }
+  function clBar(done, total, label) {
+    var w = el('div', 'cl-prog'); var t = el('div', 'cl-prog-t'); t.append(el('b', null, label || '이해 완료'), el('span', null, done + ' / ' + total + (total ? ' · ' + Math.round(done / total * 100) + '%' : '')));
+    var bar = el('div', 'cl-prog-bar'); var f = el('i'); f.style.width = (total ? done / total * 100 : 0) + '%'; bar.append(f); w.append(t, bar); return w;
+  }
+  function clDrawTrainee() {
+    var tabs = $('#clTabs'), box = $('#clBox'); tabs.textContent = ''; box.textContent = '';
+    if (!CK.lists.length) { box.append(el('div', 'empty', '아직 공개된 체크리스트가 없어요.')); return; }
+    CK.lists.forEach(function (c) { var n = clDoneCount(c.id, CK.prog); tabs.append(chip(clShort(c) + ' ' + n.done + '/' + n.total, c.id === CK.cur, function () { CK.cur = c.id; clDrawTrainee(); })); });
+    var c = CK.lists.find(function (x) { return x.id === CK.cur; }); if (!c) return;
+    var hd = el('div', 'card cl-head'); var t = el('div', 'cl-title'); t.append(el('h2', null, clShort(c) + ' 체크리스트')); hd.append(t);
+    var n = clDoneCount(c.id, CK.prog); hd.append(clBar(n.done, n.total)); box.append(hd);
+    var no = 0, X = clItemsOf(c.id);
+    X.secs.forEach(function (s) {
+      var items = X.items(s.id); if (!items.length) return;
+      var card = el('section', 'card cl-sec'); var sh = el('div', 'cl-sh'); sh.append(el('h3', null, s.title), el('span', 'n', items.filter(function (i) { return CK.prog[i.id] === 'done'; }).length + ' / ' + items.length)); card.append(sh);
+      var ol = el('ol', 'cl-items cl-check');
+      items.forEach(function (it) {
+        no++; var li = el('li'); var lb = el('label', 'cl-row'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = CK.prog[it.id] === 'done';
+        var body = el('div', 'cl-body'); body.append(el('p', null, no + '. ' + it.text)); if (it.note) body.append(el('small', null, it.note));
+        lb.append(cb, body); li.append(lb); li.classList.toggle('done', cb.checked);
+        cb.onchange = async function () {
+          var on = cb.checked; cb.disabled = true;
+          var r = on ? await sb.from('checklist_progress').upsert({ trainee_id: S.user.id, item_id: it.id, status: 'done' }, { onConflict: 'trainee_id,item_id' })
+                     : await sb.from('checklist_progress').delete().eq('trainee_id', S.user.id).eq('item_id', it.id);
+          cb.disabled = false;
+          if (r.error) { cb.checked = !on; toast('저장하지 못했어요: ' + r.error.message); return; }
+          if (on) CK.prog[it.id] = 'done'; else delete CK.prog[it.id];
+          var y = window.scrollY; clDrawTrainee(); window.scrollTo(0, y);
+        };
+        ol.append(li);
+      });
+      card.append(ol); box.append(card);
+    });
+  }
+  // 관리자: 교육생 진도 보기
+  async function clLoadTrainees() {
+    if (CK.trainees) return;
+    var r = await sb.rpc('admin_list_accounts'); CK.trainees = (r.data || []).filter(function (a) { return a.role === 'trainee' && !a.is_admin; });
+  }
+  async function clPickTrainee(id) {
+    CK.view = id || null; CK.vprog = {};
+    if (id) { var r = await sb.from('checklist_progress').select('item_id,status').eq('trainee_id', id); (r.data || []).forEach(function (p) { CK.vprog[p.item_id] = p.status; }); }
     clDraw();
   }
   function clErr(r) { if (r.error) { toast('저장하지 못했어요: ' + r.error.message); return true; } return false; }
@@ -582,87 +659,96 @@
   function ib(txt, title, fn, cls) { var b = el('button', 'ib' + (cls ? ' ' + cls : ''), txt); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; }
   function clDraw() {
     var tabs = $('#clTabs'), box = $('#clBox'); tabs.textContent = ''; box.textContent = '';
-    CL.lists.forEach(function (c) {
-      var n = CL.items.filter(function (it) { return CL.secs.some(function (s) { return s.id === it.section_id && s.checklist_id === c.id; }); }).length;
-      tabs.append(chip(clShort(c), c.id === CL.cur, function () { CL.cur = c.id; CL.edit = null; clDraw(); }, n));
+    CK.lists.forEach(function (c) {
+      var n = CK.items.filter(function (it) { return CK.secs.some(function (s) { return s.id === it.section_id && s.checklist_id === c.id; }); }).length;
+      tabs.append(chip(clShort(c), c.id === CK.cur, function () { CK.cur = c.id; CK.edit = null; clDraw(); }, n));
     });
-    var add = el('button', 'chip cl-add', '+ 체크리스트'); add.type = 'button'; add.onclick = function () { CL.edit = 'newlist'; clDraw(); }; tabs.append(add);
-    if (CL.edit === 'newlist') {
+    var add = el('button', 'chip cl-add', '+ 체크리스트'); add.type = 'button'; add.onclick = function () { CK.edit = 'newlist'; clDraw(); }; tabs.append(add);
+    if (CK.edit === 'newlist') {
       var nc = el('div', 'card'); nc.append(el('h2', null, '새 체크리스트'));
       var sel = el('select'); Object.keys(CL_DEV).forEach(function (k) { var o = el('option', null, CL_DEV[k]); o.value = k; sel.append(o); });
       var f = clInline([{ ph: '이름 (예: 교육자 체크리스트 - 벽걸이에어컨)' }], async function (v) {
-        if (!v[0]) return; var r = await sb.from('checklists').insert({ title: v[0], device: sel.value, sort_order: clNext(CL.lists) }).select().single();
-        if (clErr(r)) return; CL.lists.push(r.data); CL.cur = r.data.id; CL.edit = null; toast('만들었어요'); clDraw();
-      }, function () { CL.edit = null; clDraw(); });
+        if (!v[0]) return; var r = await sb.from('checklists').insert({ title: v[0], device: sel.value, sort_order: clNext(CK.lists) }).select().single();
+        if (clErr(r)) return; CK.lists.push(r.data); CK.cur = r.data.id; CK.edit = null; toast('만들었어요'); clDraw();
+      }, function () { CK.edit = null; clDraw(); });
       var fl = el('div', 'fld'); fl.append(el('label', null, '종류'), sel); f.insertBefore(fl, f.lastChild); nc.append(f); box.append(nc);
     }
-    var c = CL.lists.find(function (x) { return x.id === CL.cur; });
-    if (!c) { if (CL.edit !== 'newlist') box.append(el('div', 'empty', '체크리스트가 없어요. 「+ 체크리스트」로 만들어 주세요.')); return; }
+    var pv = el('div', 'card cl-viewer'); var vl = el('label', null, '교육생 진도 보기'); var vs = el('select'); vs.id = 'clView';
+    var o0 = el('option', null, '선택 안 함 (편집 모드)'); o0.value = ''; vs.append(o0);
+    (CK.trainees || []).forEach(function (a) { var o = el('option', null, (a.display_name || a.login_id) + ' · ' + roleLabel(a)); o.value = a.id; if (a.id === CK.view) o.selected = true; vs.append(o); });
+    if (!CK.trainees) { var ol0 = el('option', null, '교육생 불러오는 중…'); ol0.disabled = true; vs.append(ol0); clLoadTrainees().then(function () { if ($('#clView')) clDraw(); }); }
+    else if (!CK.trainees.length) { var on0 = el('option', null, '교육생 계정이 없어요'); on0.disabled = true; vs.append(on0); }
+    vs.onchange = function () { clPickTrainee(vs.value); };
+    vl.htmlFor = 'clView'; pv.append(vl, vs); box.append(pv);
+    var c = CK.lists.find(function (x) { return x.id === CK.cur; });
+    if (!c) { if (CK.edit !== 'newlist') box.append(el('div', 'empty', '체크리스트가 없어요. 「+ 체크리스트」로 만들어 주세요.')); return; }
     // 머리
     var hd = el('div', 'card cl-head');
-    if (CL.edit === 'list') {
+    if (CK.edit === 'list') {
       hd.append(clInline([{ value: c.title, ph: '이름' }, { value: c.note, ph: '메모 (선택)', area: true }], async function (v) {
         if (!v[0]) return; var r = await sb.from('checklists').update({ title: v[0], note: v[1] || null }).eq('id', c.id); if (clErr(r)) return;
-        c.title = v[0]; c.note = v[1] || null; CL.edit = null; clDraw();
-      }, function () { CL.edit = null; clDraw(); }));
+        c.title = v[0]; c.note = v[1] || null; CK.edit = null; clDraw();
+      }, function () { CK.edit = null; clDraw(); }));
     } else {
       var t = el('div', 'cl-title'); t.append(el('h2', null, c.title), el('span', 'tag', CL_DEV[c.device] || c.device));
       var acts = el('div', 'cl-acts');
-      acts.append(ib('✎ 이름·메모', '이름·메모 고치기', function () { CL.edit = 'list'; clDraw(); }),
+      acts.append(ib('✎ 이름·메모', '이름·메모 고치기', function () { CK.edit = 'list'; clDraw(); }),
         ib('삭제', '체크리스트 삭제', async function () {
-          var cnt = CL.secs.filter(function (s) { return s.checklist_id === c.id; }).length;
+          var cnt = CK.secs.filter(function (s) { return s.checklist_id === c.id; }).length;
           if (!confirm('「' + c.title + '」' + (cnt ? '과 안의 구역·항목을 전부' : '를') + ' 지울까요? 되돌릴 수 없어요.')) return;
-          var sids = CL.secs.filter(function (s) { return s.checklist_id === c.id; }).map(function (s) { return s.id; });
+          var sids = CK.secs.filter(function (s) { return s.checklist_id === c.id; }).map(function (s) { return s.id; });
           if (sids.length) { var r1 = await sb.from('checklist_items').delete().in('section_id', sids); if (clErr(r1)) return; var r2 = await sb.from('checklist_sections').delete().in('id', sids); if (clErr(r2)) return; }
           var r3 = await sb.from('checklists').delete().eq('id', c.id); if (clErr(r3)) return;
-          CL.items = CL.items.filter(function (i) { return sids.indexOf(i.section_id) < 0; }); CL.secs = CL.secs.filter(function (s) { return s.checklist_id !== c.id; });
-          CL.lists = CL.lists.filter(function (x) { return x.id !== c.id; }); CL.cur = CL.lists[0] ? CL.lists[0].id : null; toast('지웠어요'); clDraw();
+          CK.items = CK.items.filter(function (i) { return sids.indexOf(i.section_id) < 0; }); CK.secs = CK.secs.filter(function (s) { return s.checklist_id !== c.id; });
+          CK.lists = CK.lists.filter(function (x) { return x.id !== c.id; }); CK.cur = CK.lists[0] ? CK.lists[0].id : null; toast('지웠어요'); clDraw();
         }, 'danger'));
       t.append(acts); hd.append(t);
       if (c.note) hd.append(el('p', 'cl-note', c.note));
+      if (CK.view) { var tn = (CK.trainees || []).find(function (a) { return a.id === CK.view; }); var dn = clDoneCount(c.id, CK.vprog); hd.append(clBar(dn.done, dn.total, (tn ? (tn.display_name || tn.login_id) : '교육생') + ' 이해 완료'));
+        if ((c.audience || []).indexOf('trainee') < 0) hd.append(el('p', 'cl-note', '이 체크리스트는 아직 교육생에게 공개 안 돼 있어요. 아래 스위치를 켜야 교육생이 체크할 수 있어요.')); }
       var sw = el('label', 'cl-sw'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = (c.audience || []).indexOf('trainee') > -1;
       cb.onchange = async function () {
         var aud = (c.audience || ['trainer']).filter(function (a) { return a !== 'trainee'; }); if (cb.checked) aud.push('trainee');
         var r = await sb.from('checklists').update({ audience: aud }).eq('id', c.id); if (clErr(r)) { cb.checked = !cb.checked; return; }
         c.audience = aud; toast(cb.checked ? '교육생에게도 공개했어요' : '교육자만 보게 바꿨어요');
       };
-      sw.append(cb, el('span', null, '교육생에게도 공개'), el('small', null, '켜면 교육생 화면이 생길 때 이 체크리스트가 보여요'));
+      sw.append(cb, el('span', null, '교육생에게도 공개'), el('small', null, '켜면 교육생이 「내 체크리스트」에서 보고 체크할 수 있어요 (과정에 맞는 것만)'));
       hd.append(sw);
     }
     box.append(hd);
     // 구역
-    var secs = CL.secs.filter(function (s) { return s.checklist_id === c.id; }).sort(function (a, b) { return a.sort_order - b.sort_order; });
+    var secs = CK.secs.filter(function (s) { return s.checklist_id === c.id; }).sort(function (a, b) { return a.sort_order - b.sort_order; });
     var no = 0;
     secs.forEach(function (s, si) {
       var card = el('section', 'card cl-sec');
-      var items = CL.items.filter(function (i) { return i.section_id === s.id; }).sort(function (a, b) { return a.sort_order - b.sort_order; });
-      if (CL.edit === 'sec:' + s.id) {
-        card.append(clInline([{ value: s.title, ph: '구역 이름' }], async function (v) { if (!v[0]) return; var r = await sb.from('checklist_sections').update({ title: v[0] }).eq('id', s.id); if (clErr(r)) return; s.title = v[0]; CL.edit = null; clDraw(); }, function () { CL.edit = null; clDraw(); }));
+      var items = CK.items.filter(function (i) { return i.section_id === s.id; }).sort(function (a, b) { return a.sort_order - b.sort_order; });
+      if (CK.edit === 'sec:' + s.id) {
+        card.append(clInline([{ value: s.title, ph: '구역 이름' }], async function (v) { if (!v[0]) return; var r = await sb.from('checklist_sections').update({ title: v[0] }).eq('id', s.id); if (clErr(r)) return; s.title = v[0]; CK.edit = null; clDraw(); }, function () { CK.edit = null; clDraw(); }));
       } else {
         var sh = el('div', 'cl-sh'); sh.append(el('h3', null, s.title), el('span', 'n', items.length + '개'));
         var sa = el('div', 'cl-acts');
-        sa.append(ib('✎', '구역 이름 고치기', function () { CL.edit = 'sec:' + s.id; clDraw(); }), ib('↑', '구역 위로', function () { clSwap('checklist_sections', secs, si, -1); }), ib('↓', '구역 아래로', function () { clSwap('checklist_sections', secs, si, 1); }),
+        sa.append(ib('✎', '구역 이름 고치기', function () { CK.edit = 'sec:' + s.id; clDraw(); }), ib('↑', '구역 위로', function () { clSwap('checklist_sections', secs, si, -1); }), ib('↓', '구역 아래로', function () { clSwap('checklist_sections', secs, si, 1); }),
           ib('삭제', '구역 삭제', async function () {
             if (!confirm('「' + s.title + '」 구역' + (items.length ? '과 항목 ' + items.length + '개를' : '을') + ' 지울까요?')) return;
             if (items.length) { var r1 = await sb.from('checklist_items').delete().eq('section_id', s.id); if (clErr(r1)) return; }
             var r2 = await sb.from('checklist_sections').delete().eq('id', s.id); if (clErr(r2)) return;
-            CL.items = CL.items.filter(function (i) { return i.section_id !== s.id; }); CL.secs = CL.secs.filter(function (x) { return x.id !== s.id; }); clDraw();
+            CK.items = CK.items.filter(function (i) { return i.section_id !== s.id; }); CK.secs = CK.secs.filter(function (x) { return x.id !== s.id; }); clDraw();
           }, 'danger'));
         sh.append(sa); card.append(sh);
       }
       var ol = el('ol', 'cl-items');
       items.forEach(function (it, ii) {
         no++; var li = el('li');
-        if (CL.edit === 'item:' + it.id) {
+        if (CK.edit === 'item:' + it.id) {
           li.append(clInline([{ value: it.text, ph: '항목 내용', area: true }, { value: it.note, ph: '메모 (선택)' }], async function (v) {
             if (!v[0]) return; var r = await sb.from('checklist_items').update({ text: v[0], note: v[1] || null }).eq('id', it.id); if (clErr(r)) return;
-            it.text = v[0]; it.note = v[1] || null; CL.edit = null; clDraw();
-          }, function () { CL.edit = null; clDraw(); }));
+            it.text = v[0]; it.note = v[1] || null; CK.edit = null; clDraw();
+          }, function () { CK.edit = null; clDraw(); }));
         } else {
-          var num = el('span', 'cl-no', String(no)); var body = el('div', 'cl-body'); body.append(el('p', null, it.text)); if (it.note) body.append(el('small', null, it.note));
+          var num = el('span', 'cl-no', String(no)); if (CK.view && CK.vprog[it.id] === 'done') { num.textContent = '✓'; num.classList.add('ok'); li.classList.add('done'); } var body = el('div', 'cl-body'); body.append(el('p', null, it.text)); if (it.note) body.append(el('small', null, it.note));
           var ia = el('div', 'cl-acts');
-          ia.append(ib('✎', '항목 고치기', function () { CL.edit = 'item:' + it.id; clDraw(); }), ib('↑', '위로', function () { clSwap('checklist_items', items, ii, -1); }), ib('↓', '아래로', function () { clSwap('checklist_items', items, ii, 1); }),
-            ib('✕', '항목 삭제', async function () { if (!confirm('이 항목을 지울까요?\n' + it.text)) return; var r = await sb.from('checklist_items').delete().eq('id', it.id); if (clErr(r)) return; CL.items = CL.items.filter(function (x) { return x.id !== it.id; }); clDraw(); }, 'danger'));
+          ia.append(ib('✎', '항목 고치기', function () { CK.edit = 'item:' + it.id; clDraw(); }), ib('↑', '위로', function () { clSwap('checklist_items', items, ii, -1); }), ib('↓', '아래로', function () { clSwap('checklist_items', items, ii, 1); }),
+            ib('✕', '항목 삭제', async function () { if (!confirm('이 항목을 지울까요?\n' + it.text)) return; var r = await sb.from('checklist_items').delete().eq('id', it.id); if (clErr(r)) return; CK.items = CK.items.filter(function (x) { return x.id !== it.id; }); clDraw(); }, 'danger'));
           li.append(num, body, ia);
         }
         ol.append(li);
@@ -672,17 +758,17 @@
       af.onsubmit = async function (e) {
         e.preventDefault(); var v = ai.value.trim(); if (!v) return; ab.disabled = true;
         var r = await sb.from('checklist_items').insert({ section_id: s.id, text: v, sort_order: clNext(items) }).select().single(); ab.disabled = false;
-        if (clErr(r)) return; CL.items.push(r.data); clDraw();
+        if (clErr(r)) return; CK.items.push(r.data); clDraw();
         var again = document.querySelector('[data-sec="' + s.id + '"] .cl-addi input'); if (again) again.focus();
       };
       card.dataset.sec = s.id; card.append(af); box.append(card);
     });
-    if (CL.edit === 'newsec') {
+    if (CK.edit === 'newsec') {
       var ns = el('div', 'card'); ns.append(clInline([{ ph: '새 구역 이름 (예: 분해, 조립, 테스트)' }], async function (v) {
         if (!v[0]) return; var r = await sb.from('checklist_sections').insert({ checklist_id: c.id, title: v[0], sort_order: clNext(secs) }).select().single(); if (clErr(r)) return;
-        CL.secs.push(r.data); CL.edit = null; clDraw();
-      }, function () { CL.edit = null; clDraw(); })); box.append(ns);
-    } else { var nb = el('button', 'btn line wide', '+ 구역 추가'); nb.type = 'button'; nb.onclick = function () { CL.edit = 'newsec'; clDraw(); }; box.append(nb); }
+        CK.secs.push(r.data); CK.edit = null; clDraw();
+      }, function () { CK.edit = null; clDraw(); })); box.append(ns);
+    } else { var nb = el('button', 'btn line wide', '+ 구역 추가'); nb.type = 'button'; nb.onclick = function () { CK.edit = 'newsec'; clDraw(); }; box.append(nb); }
   }
   /* ---------- AS 팁 ---------- */
   function renderTips() {
@@ -809,7 +895,7 @@
     if (key === 'tips' || key === 'post') return can('tips');
     if (key === 'errors') return can('errors');
     if (key === 'tools') return can('tools');
-    if (key === 'checklist') return !!(S.profile && S.profile.is_admin);
+    if (key === 'checklist') return !!(S.profile && S.profile.is_admin) || myClLists().length > 0;
     if (key === 'manuals' || key === 'manual' || key === 'mot') return can('manuals') || (can('partner') && S.manuals.some(function (m) { return m.audience && m.audience.length; }));
     return true;
   }
@@ -846,6 +932,10 @@
     applyNav();
   }
   function applyNav() {
+    var adm = !!(S.profile && S.profile.is_admin);
+    $('#clNav').textContent = adm ? '교육자 체크리스트' : '내 체크리스트';
+    $('#clHead').textContent = adm ? '교육자 체크리스트' : '내 체크리스트';
+    $('#clSub').textContent = adm ? '교육할 때 빠뜨리지 않게 · 교육생 진도도 여기서 봐요' : '배운 내용을 이해했으면 체크하세요 · 체크한 건 저장돼요';
     document.querySelectorAll('[data-v]').forEach(function (a) { var v = a.getAttribute('data-v'); if (v === 'admin' || v === 'home') return; a.hidden = !canView(v); });
     var ft = $('#feedTips').closest('.card'), qc = $('#quickCode').closest('.card'); ft.hidden = !can('tips'); qc.hidden = !can('errors');
     ft.parentNode.hidden = ft.hidden && qc.hidden; ft.parentNode.classList.toggle('one', ft.hidden !== qc.hidden);
