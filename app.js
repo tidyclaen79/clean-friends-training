@@ -286,13 +286,20 @@
   }
   function ytEmbed(u) {
     var m = String(u).match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([A-Za-z0-9_-]{6,})/);
-    return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] : null;
+    return m ? 'https://www.youtube.com/embed/' + m[1] + '?rel=0&playsinline=1' : null;
   }
   function videoBox(u, label) {
     var v = el('div', 'video'); var safe = safeUrl(u);
     if (!safe) { var d = el('div'); d.append(label, el('span', null, '영상 준비 중')); v.append(d); return v; }
     var emb = ytEmbed(safe);
-    if (emb) { var f = el('iframe'); f.src = emb; f.title = label; f.allow = 'encrypted-media; picture-in-picture; fullscreen'; f.loading = 'lazy'; v.append(f); }
+    if (emb) {
+      var f = el('iframe'); f.src = emb; f.title = label; f.loading = 'lazy';
+      f.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen';
+      f.setAttribute('allowfullscreen', ''); f.referrerPolicy = 'strict-origin-when-cross-origin'; v.append(f);
+      var wrap = el('div', 'video-wrap'); wrap.append(v);
+      var go = el('a', 'video-out', '▶ 재생이 안 되면 유튜브에서 보기'); go.href = safe; go.target = '_blank'; go.rel = 'noopener'; wrap.append(go);
+      return wrap;
+    }
     else { var a = el('a', null, label + ' 영상 열기'); a.href = safe; a.target = '_blank'; a.rel = 'noopener'; a.style.color = '#fff'; v.append(a); }
     return v;
   }

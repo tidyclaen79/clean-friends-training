@@ -574,3 +574,6 @@ a.man:hover{border-color:var(--teal)}
 .cl-askmeta b{color:var(--navy);font-size:13.5px}
 .cl-askbtn p{margin:0;font-weight:700}
 .cl-askbtn small{color:#B26A00}
+
+.video-wrap{display:grid;gap:6px}
+.video-out{justify-self:end;font-size:13px;font-weight:700;color:var(--teal)}
