@@ -552,3 +552,25 @@ a.man:hover{border-color:var(--teal)}
 .cl-row{display:flex;gap:12px;align-items:flex-start;padding:12px 2px;cursor:pointer}
 .cl-row input{flex:none;width:22px;height:22px;margin-top:1px;accent-color:var(--teal)}
 .cl-check li.done .cl-body p{text-decoration:line-through;text-decoration-color:#9FB3C4}
+
+.cl-memo{padding:0 2px 12px 34px;display:grid;gap:6px}
+.cl-mbtn{justify-self:start;border:0;background:none;color:var(--teal);font:inherit;font-size:13px;font-weight:700;padding:2px 0;cursor:pointer}
+.cl-mbox{border-radius:10px;padding:8px 11px;background:#F2F6FA;font-size:13.5px;line-height:1.5}
+.cl-mbox b{display:block;font-size:12px;color:var(--navy);margin-bottom:2px}
+.cl-mbox p{margin:0;white-space:pre-line;text-decoration:none!important;color:#24303C!important}
+.cl-mbox.ask{background:#FFF4E5;border-left:3px solid #F0A020}
+.cl-mbox.ask b{color:#B26A00}
+.cl-mbox.reply{background:#EAF8F5;border-left:3px solid var(--teal)}
+.cl-mbox.reply b{color:var(--teal)}
+.cl-mform,.cl-reply{display:grid;gap:6px}
+.cl-mform textarea,.cl-reply textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;background:#fff;width:100%}
+.cl-ask{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:#B26A00;cursor:pointer}
+.cl-ask input{width:18px;height:18px;accent-color:#F0A020}
+.cl-body .cl-mbox,.cl-body .cl-reply{margin-top:8px}
+.cl-asklist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cl-askbtn{all:unset;display:grid;gap:3px;width:100%;box-sizing:border-box;border:1px solid var(--line);border-left:3px solid #F0A020;border-radius:10px;padding:9px 12px;cursor:pointer;background:#fff}
+.cl-askbtn:hover{background:var(--page)}
+.cl-askmeta{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#6B7A89}
+.cl-askmeta b{color:var(--navy);font-size:13.5px}
+.cl-askbtn p{margin:0;font-weight:700}
+.cl-askbtn small{color:#B26A00}

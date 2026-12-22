@@ -547,7 +547,7 @@
     $('#anSave').onclick = function () { AN.im.mk = AN.marks; AN.im.w = AN.w; AN.im.h = AN.h; closeOv('#annot'); if (AN.done) AN.done(); };
   })();
   /* ---------- 교육자 체크리스트 (관리자) ---------- */
-  var CK = { lists: [], secs: [], items: [], cur: null, loaded: false, edit: null, prog: {}, view: null, vprog: {}, trainees: null };
+  var CK = { lists: [], secs: [], items: [], cur: null, loaded: false, edit: null, prog: {}, view: null, vprog: {}, trainees: null, asks: null };
   var CL_DEV = { washer_drum: '드럼세탁기', washer_top: '일반세탁기', ac_stand: '스탠드에어컨', ac_wall: '벽걸이에어컨', ac_system: '시스템에어컨', common: '공통', other: '기타' };
   function clShort(c) { return (c.title || '').replace(/^교육자 체크리스트\s*-\s*/, '') || CL_DEV[c.device] || '체크리스트'; }
   async function clLoad() {
@@ -583,8 +583,8 @@
         if (!adm) {
           var who = clLearner(); CK.lists = CK.lists.filter(function (c) { return (c.audience || []).indexOf(who) > -1 && clCourseOk(c.device); });
           if (!CK.lists.some(function (c) { return c.id === CK.cur; })) CK.cur = CK.lists[0] ? CK.lists[0].id : null;
-          var pr = await sb.from('checklist_progress').select('item_id,status').eq('trainee_id', S.user.id); if (pr.error) throw pr.error;
-          CK.prog = {}; (pr.data || []).forEach(function (p) { CK.prog[p.item_id] = p.status; });
+          var pr = await sb.from('checklist_progress').select('item_id,status,learner_note,ask,trainer_note,replied_at').eq('trainee_id', S.user.id); if (pr.error) throw pr.error;
+          CK.prog = {}; (pr.data || []).forEach(function (p) { CK.prog[p.item_id] = p; });
         }
       } catch (e) { box.textContent = ''; box.append(el('div', 'empty', '불러오지 못했어요: ' + (e.message || e))); return; }
     }
@@ -597,7 +597,7 @@
   function clDoneCount(cid, prog) {
     var ids = CK.secs.filter(function (s) { return s.checklist_id === cid; }).map(function (s) { return s.id; });
     var all = CK.items.filter(function (i) { return ids.indexOf(i.section_id) > -1; });
-    return { done: all.filter(function (i) { return prog && prog[i.id] === 'done'; }).length, total: all.length };
+    return { done: all.filter(function (i) { return clIsDone(prog, i.id); }).length, total: all.length, ask: all.filter(function (i) { return prog && prog[i.id] && prog[i.id].ask; }).length };
   }
   function clBar(done, total, label) {
     var w = el('div', 'cl-prog'); var t = el('div', 'cl-prog-t'); t.append(el('b', null, label || '이해 완료'), el('span', null, done + ' / ' + total + (total ? ' · ' + Math.round(done / total * 100) + '%' : '')));
@@ -609,29 +609,96 @@
     CK.lists.forEach(function (c) { var n = clDoneCount(c.id, CK.prog); tabs.append(chip(clShort(c) + ' ' + n.done + '/' + n.total, c.id === CK.cur, function () { CK.cur = c.id; clDrawTrainee(); })); });
     var c = CK.lists.find(function (x) { return x.id === CK.cur; }); if (!c) return;
     var hd = el('div', 'card cl-head'); var t = el('div', 'cl-title'); t.append(el('h2', null, clShort(c) + ' 체크리스트')); hd.append(t);
-    var n = clDoneCount(c.id, CK.prog); hd.append(clBar(n.done, n.total)); box.append(hd);
+    var n = clDoneCount(c.id, CK.prog); hd.append(clBar(n.done, n.total, '이해 완료' + (n.ask ? ' · 다시 질문 ' + n.ask + '개' : ''))); box.append(hd);
     var no = 0, X = clItemsOf(c.id);
     X.secs.forEach(function (s) {
       var items = X.items(s.id); if (!items.length) return;
-      var card = el('section', 'card cl-sec'); var sh = el('div', 'cl-sh'); sh.append(el('h3', null, s.title), el('span', 'n', items.filter(function (i) { return CK.prog[i.id] === 'done'; }).length + ' / ' + items.length)); card.append(sh);
+      var card = el('section', 'card cl-sec'); var sh = el('div', 'cl-sh'); sh.append(el('h3', null, s.title), el('span', 'n', items.filter(function (i) { return clIsDone(CK.prog, i.id); }).length + ' / ' + items.length)); card.append(sh);
       var ol = el('ol', 'cl-items cl-check');
       items.forEach(function (it) {
-        no++; var li = el('li'); var lb = el('label', 'cl-row'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = CK.prog[it.id] === 'done';
+        no++; var li = el('li'); var lb = el('label', 'cl-row'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = clIsDone(CK.prog, it.id);
         var body = el('div', 'cl-body'); body.append(el('p', null, no + '. ' + it.text)); if (it.note) body.append(el('small', null, it.note));
-        lb.append(cb, body); li.append(lb); li.classList.toggle('done', cb.checked);
+        lb.append(cb, body); li.append(lb); li.classList.toggle('done', cb.checked); clMemoUI(li, it, CK.prog[it.id] || {});
         cb.onchange = async function () {
           var on = cb.checked; cb.disabled = true;
-          var r = on ? await sb.from('checklist_progress').upsert({ trainee_id: S.user.id, item_id: it.id, status: 'done' }, { onConflict: 'trainee_id,item_id' })
-                     : await sb.from('checklist_progress').delete().eq('trainee_id', S.user.id).eq('item_id', it.id);
+          var r = await sb.from('checklist_progress').upsert({ trainee_id: S.user.id, item_id: it.id, status: on ? 'done' : 'todo' }, { onConflict: 'trainee_id,item_id' });
           cb.disabled = false;
           if (r.error) { cb.checked = !on; toast('저장하지 못했어요: ' + r.error.message); return; }
-          if (on) CK.prog[it.id] = 'done'; else delete CK.prog[it.id];
+          CK.prog[it.id] = Object.assign(CK.prog[it.id] || {}, { status: on ? 'done' : 'todo' });
           var y = window.scrollY; clDrawTrainee(); window.scrollTo(0, y);
         };
         ol.append(li);
       });
       card.append(ol); box.append(card);
     });
+  }
+  function clIsDone(prog, id) { return !!(prog && prog[id] && prog[id].status === 'done'); }
+  // 교육생·직원: 이해 안 되는 부분 메모 / 다시 질문
+  function clMemoUI(li, it, p) {
+    var wrap = el('div', 'cl-memo');
+    if (p.learner_note || p.ask) {
+      var mb = el('div', 'cl-mbox' + (p.ask ? ' ask' : '')); mb.append(el('b', null, p.ask ? '❓ 다시 질문' : '내 메모'));
+      if (p.learner_note) mb.append(el('p', null, p.learner_note)); wrap.append(mb);
+    }
+    if (p.trainer_note) { var rb = el('div', 'cl-mbox reply'); rb.append(el('b', null, '💬 교육자 답변'), el('p', null, p.trainer_note)); wrap.append(rb); }
+    var btn = el('button', 'cl-mbtn', p.learner_note || p.ask ? '✎ 메모 고치기' : '＋ 메모 · 다시 질문'); btn.type = 'button';
+    btn.onclick = function () {
+      btn.hidden = true; var f = el('form', 'cl-mform');
+      var ta = el('textarea'); ta.rows = 3; ta.placeholder = '이해 안 되는 부분, 다시 물어보고 싶은 것을 적어주세요'; ta.value = p.learner_note || '';
+      var al = el('label', 'cl-ask'); var ac = el('input'); ac.type = 'checkbox'; ac.checked = !!p.ask; al.append(ac, el('span', null, '교육자에게 다시 질문하기'));
+      var bar = el('div', 'cl-acts'); var sv = el('button', 'btn', '저장'); sv.type = 'submit'; var cc = el('button', 'btn line', '취소'); cc.type = 'button';
+      cc.onclick = function () { f.remove(); btn.hidden = false; }; bar.append(sv, cc);
+      if (p.learner_note || p.ask) { var dl = el('button', 'btn line danger', '메모 지우기'); dl.type = 'button'; dl.onclick = function () { ta.value = ''; ac.checked = false; f.requestSubmit(); }; bar.append(dl); }
+      f.append(ta, al, bar); wrap.append(f); ta.focus();
+      f.onsubmit = async function (e) {
+        e.preventDefault(); sv.disabled = true;
+        var row = { trainee_id: S.user.id, item_id: it.id, learner_note: ta.value.trim() || null, ask: ac.checked };
+        if (!CK.prog[it.id]) row.status = 'todo';
+        var r = await sb.from('checklist_progress').upsert(row, { onConflict: 'trainee_id,item_id' }); sv.disabled = false;
+        if (r.error) { toast('저장하지 못했어요: ' + r.error.message); return; }
+        CK.prog[it.id] = Object.assign(CK.prog[it.id] || { status: 'todo' }, { learner_note: row.learner_note, ask: row.ask });
+        toast(row.ask ? '질문을 남겼어요' : row.learner_note ? '메모를 저장했어요' : '메모를 지웠어요');
+        var y = window.scrollY; clDrawTrainee(); window.scrollTo(0, y);
+      };
+    };
+    wrap.append(btn); li.append(wrap);
+  }
+  // 관리자: 교육생 메모·질문 보고 답변
+  function clAdminMemo(body, it, p) {
+    if (p.learner_note || p.ask) { var mb = el('div', 'cl-mbox' + (p.ask ? ' ask' : '')); mb.append(el('b', null, p.ask ? '❓ 다시 질문' : '메모')); if (p.learner_note) mb.append(el('p', null, p.learner_note)); body.append(mb); }
+    if (!(p.learner_note || p.ask || p.trainer_note)) return;
+    var f = el('form', 'cl-reply'); var ta = el('textarea'); ta.rows = 2; ta.placeholder = '답변 달기 (교육생·직원 화면에 보여요)'; ta.value = p.trainer_note || '';
+    var bar = el('div', 'cl-acts'); var sv = el('button', 'btn', p.trainer_note ? '답변 수정' : '답변 저장'); sv.type = 'submit'; bar.append(sv);
+    if (p.ask) { var dn = el('button', 'btn line', '질문 해결됨'); dn.type = 'button'; dn.onclick = async function () { var r = await sb.from('checklist_progress').update({ ask: false }).eq('trainee_id', CK.view).eq('item_id', it.id); if (clErr(r)) return; p.ask = false; CK.asks = null; toast('해결됨으로 표시했어요'); clDraw(); }; bar.append(dn); }
+    f.append(ta, bar); body.append(f);
+    f.onsubmit = async function (e) {
+      e.preventDefault(); sv.disabled = true; var v = ta.value.trim() || null;
+      var r = await sb.from('checklist_progress').update({ trainer_note: v }).eq('trainee_id', CK.view).eq('item_id', it.id); sv.disabled = false; if (clErr(r)) return;
+      p.trainer_note = v; toast(v ? '답변을 남겼어요' : '답변을 지웠어요'); clDraw();
+    };
+  }
+  // 관리자: 모든 질문 모아보기
+  async function clLoadAsks() {
+    var r = await sb.from('checklist_progress').select('trainee_id,item_id,learner_note,updated_at,trainer_note').eq('ask', true).order('updated_at', { ascending: false }).limit(200);
+    CK.asks = r.data || [];
+  }
+  function clAsksCard(box) {
+    if (CK.asks == null) { clLoadAsks().then(function () { if ($('#clView')) clDraw(); }); return; }
+    var card = el('div', 'card cl-asks'); var h = el('div', 'cl-sh'); h.append(el('h3', null, '❓ 다시 질문 모아보기'), el('span', 'n', CK.asks.length + '개')); card.append(h);
+    if (!CK.asks.length) { card.append(el('p', 'hint', '남은 질문이 없어요.')); box.append(card); return; }
+    var ul = el('ul', 'cl-asklist');
+    CK.asks.forEach(function (q) {
+      var it = CK.items.find(function (i) { return i.id === q.item_id; }); if (!it) return;
+      var sec = CK.secs.find(function (s) { return s.id === it.section_id; }), lst = sec && CK.lists.find(function (c) { return c.id === sec.checklist_id; });
+      var who = (CK.trainees || []).find(function (a) { return a.id === q.trainee_id; });
+      var li = el('li'); var b = el('button', 'cl-askbtn'); b.type = 'button';
+      var top = el('div', 'cl-askmeta'); top.append(el('b', null, who ? (who.display_name || who.login_id) : '교육생'), el('span', null, (lst ? clShort(lst) : '') + ' · ' + new Date(q.updated_at).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' })));
+      if (q.trainer_note) top.append(el('span', 'tag ok', '답변함'));
+      b.append(top, el('p', null, it.text)); if (q.learner_note) b.append(el('small', null, q.learner_note));
+      b.onclick = function () { if (lst) CK.cur = lst.id; clPickTrainee(q.trainee_id); };
+      li.append(b); ul.append(li);
+    });
+    card.append(ul); box.append(card);
   }
   // 관리자: 교육생 진도 보기
   async function clLoadTrainees() {
@@ -640,7 +707,7 @@
   }
   async function clPickTrainee(id) {
     CK.view = id || null; CK.vprog = {};
-    if (id) { var r = await sb.from('checklist_progress').select('item_id,status').eq('trainee_id', id); (r.data || []).forEach(function (p) { CK.vprog[p.item_id] = p.status; }); }
+    if (id) { var r = await sb.from('checklist_progress').select('item_id,status,learner_note,ask,trainer_note,replied_at').eq('trainee_id', id); (r.data || []).forEach(function (p) { CK.vprog[p.item_id] = p; }); }
     clDraw();
   }
   function clErr(r) { if (r.error) { toast('저장하지 못했어요: ' + r.error.message); return true; } return false; }
@@ -682,6 +749,7 @@
     else if (!CK.trainees.length) { var on0 = el('option', null, '교육생·직원 계정이 없어요'); on0.disabled = true; vs.append(on0); }
     vs.onchange = function () { clPickTrainee(vs.value); };
     vl.htmlFor = 'clView'; pv.append(vl, vs); box.append(pv);
+    if (!CK.view && CK.edit !== 'newlist') clAsksCard(box);
     var c = CK.lists.find(function (x) { return x.id === CK.cur; });
     if (!c) { if (CK.edit !== 'newlist') box.append(el('div', 'empty', '체크리스트가 없어요. 「+ 체크리스트」로 만들어 주세요.')); return; }
     // 머리
@@ -706,7 +774,7 @@
         }, 'danger'));
       t.append(acts); hd.append(t);
       if (c.note) hd.append(el('p', 'cl-note', c.note));
-      if (CK.view) { var tn = (CK.trainees || []).find(function (a) { return a.id === CK.view; }); var dn = clDoneCount(c.id, CK.vprog); hd.append(clBar(dn.done, dn.total, (tn ? (tn.display_name || tn.login_id) : '교육생') + ' 이해 완료'));
+      if (CK.view) { var tn = (CK.trainees || []).find(function (a) { return a.id === CK.view; }); var dn = clDoneCount(c.id, CK.vprog); hd.append(clBar(dn.done, dn.total, (tn ? (tn.display_name || tn.login_id) : '교육생') + ' 이해 완료' + (dn.ask ? ' · 질문 ' + dn.ask + '개' : '')));
         var vr = tn && tn.role === 'employee' ? 'employee' : 'trainee', vw = vr === 'employee' ? '직원' : '교육생';
         if ((c.audience || []).indexOf(vr) < 0) hd.append(el('p', 'cl-note', '이 체크리스트는 아직 ' + vw + '에게 공개 안 돼 있어요. 아래 「' + vw + '에게도 공개」를 켜야 체크할 수 있어요.')); }
       [['trainee', '교육생에게도 공개', '켜면 교육생이 「내 체크리스트」에서 보고 체크할 수 있어요 (과정에 맞는 것만)'], ['employee', '직원에게도 공개', '켜면 직원도 「내 체크리스트」에서 보고 체크할 수 있어요']].forEach(function (x) {
@@ -750,7 +818,7 @@
             it.text = v[0]; it.note = v[1] || null; CK.edit = null; clDraw();
           }, function () { CK.edit = null; clDraw(); }));
         } else {
-          var num = el('span', 'cl-no', String(no)); if (CK.view && CK.vprog[it.id] === 'done') { num.textContent = '✓'; num.classList.add('ok'); li.classList.add('done'); } var body = el('div', 'cl-body'); body.append(el('p', null, it.text)); if (it.note) body.append(el('small', null, it.note));
+          var num = el('span', 'cl-no', String(no)); if (CK.view && clIsDone(CK.vprog, it.id)) { num.textContent = '✓'; num.classList.add('ok'); li.classList.add('done'); } var body = el('div', 'cl-body'); body.append(el('p', null, it.text)); if (it.note) body.append(el('small', null, it.note)); if (CK.view && CK.vprog[it.id]) clAdminMemo(body, it, CK.vprog[it.id]);
           var ia = el('div', 'cl-acts');
           ia.append(ib('✎', '항목 고치기', function () { CK.edit = 'item:' + it.id; clDraw(); }), ib('↑', '위로', function () { clSwap('checklist_items', items, ii, -1); }), ib('↓', '아래로', function () { clSwap('checklist_items', items, ii, 1); }),
             ib('✕', '항목 삭제', async function () { if (!confirm('이 항목을 지울까요?\n' + it.text)) return; var r = await sb.from('checklist_items').delete().eq('id', it.id); if (clErr(r)) return; CK.items = CK.items.filter(function (x) { return x.id !== it.id; }); clDraw(); }, 'danger'));
