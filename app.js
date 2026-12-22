@@ -562,24 +562,26 @@
   }
   // 교육생이 볼 수 있는 체크리스트 (과정에 맞는 것만)
   function clCourseOk(dev) {
+    if (!(S.profile && S.profile.role === 'trainee')) return true;
     var c = (S.profile && S.profile.courses) || []; if (!c.length) return true;
     if (/^washer/.test(dev)) return c.indexOf('washer') > -1;
     if (/^ac/.test(dev)) return c.indexOf('ac') > -1;
     return true;
   }
+  function clLearner() { var pr = S.profile || {}; return !pr.is_admin && (pr.role === 'trainee' || pr.role === 'employee') ? pr.role : null; }
   function myClLists() {
-    var pr = S.profile || {}; if (pr.is_admin || pr.role !== 'trainee') return [];
-    return (S.clLists || []).filter(function (c) { return (c.audience || []).indexOf('trainee') > -1 && clCourseOk(c.device); });
+    var who = clLearner(); if (!who) return [];
+    return (S.clLists || []).filter(function (c) { return (c.audience || []).indexOf(who) > -1 && (who !== 'trainee' || clCourseOk(c.device)); });
   }
   async function renderChecklist() {
     var box = $('#clBox'), adm = !!(S.profile && S.profile.is_admin);
-    if (!adm && !(S.profile && S.profile.role === 'trainee')) { $('#clTabs').textContent = ''; box.textContent = ''; box.append(el('div', 'empty', '볼 수 있는 체크리스트가 없어요.')); return; }
+    if (!adm && !clLearner()) { $('#clTabs').textContent = ''; box.textContent = ''; box.append(el('div', 'empty', '볼 수 있는 체크리스트가 없어요.')); return; }
     if (!CK.loaded) {
       box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…'));
       try {
         await clLoad();
         if (!adm) {
-          CK.lists = CK.lists.filter(function (c) { return clCourseOk(c.device); });
+          var who = clLearner(); CK.lists = CK.lists.filter(function (c) { return (c.audience || []).indexOf(who) > -1 && clCourseOk(c.device); });
           if (!CK.lists.some(function (c) { return c.id === CK.cur; })) CK.cur = CK.lists[0] ? CK.lists[0].id : null;
           var pr = await sb.from('checklist_progress').select('item_id,status').eq('trainee_id', S.user.id); if (pr.error) throw pr.error;
           CK.prog = {}; (pr.data || []).forEach(function (p) { CK.prog[p.item_id] = p.status; });
@@ -634,7 +636,7 @@
   // 관리자: 교육생 진도 보기
   async function clLoadTrainees() {
     if (CK.trainees) return;
-    var r = await sb.rpc('admin_list_accounts'); CK.trainees = (r.data || []).filter(function (a) { return a.role === 'trainee' && !a.is_admin; });
+    var r = await sb.rpc('admin_list_accounts'); CK.trainees = (r.data || []).filter(function (a) { return (a.role === 'trainee' || a.role === 'employee') && !a.is_admin; }).sort(function (a, b) { return (a.role === 'trainee' ? 0 : 1) - (b.role === 'trainee' ? 0 : 1); });
   }
   async function clPickTrainee(id) {
     CK.view = id || null; CK.vprog = {};
@@ -673,11 +675,11 @@
       }, function () { CK.edit = null; clDraw(); });
       var fl = el('div', 'fld'); fl.append(el('label', null, '종류'), sel); f.insertBefore(fl, f.lastChild); nc.append(f); box.append(nc);
     }
-    var pv = el('div', 'card cl-viewer'); var vl = el('label', null, '교육생 진도 보기'); var vs = el('select'); vs.id = 'clView';
+    var pv = el('div', 'card cl-viewer'); var vl = el('label', null, '교육생·직원 진도 보기'); var vs = el('select'); vs.id = 'clView';
     var o0 = el('option', null, '선택 안 함 (편집 모드)'); o0.value = ''; vs.append(o0);
     (CK.trainees || []).forEach(function (a) { var o = el('option', null, (a.display_name || a.login_id) + ' · ' + roleLabel(a)); o.value = a.id; if (a.id === CK.view) o.selected = true; vs.append(o); });
     if (!CK.trainees) { var ol0 = el('option', null, '교육생 불러오는 중…'); ol0.disabled = true; vs.append(ol0); clLoadTrainees().then(function () { if ($('#clView')) clDraw(); }); }
-    else if (!CK.trainees.length) { var on0 = el('option', null, '교육생 계정이 없어요'); on0.disabled = true; vs.append(on0); }
+    else if (!CK.trainees.length) { var on0 = el('option', null, '교육생·직원 계정이 없어요'); on0.disabled = true; vs.append(on0); }
     vs.onchange = function () { clPickTrainee(vs.value); };
     vl.htmlFor = 'clView'; pv.append(vl, vs); box.append(pv);
     var c = CK.lists.find(function (x) { return x.id === CK.cur; });
@@ -705,15 +707,18 @@
       t.append(acts); hd.append(t);
       if (c.note) hd.append(el('p', 'cl-note', c.note));
       if (CK.view) { var tn = (CK.trainees || []).find(function (a) { return a.id === CK.view; }); var dn = clDoneCount(c.id, CK.vprog); hd.append(clBar(dn.done, dn.total, (tn ? (tn.display_name || tn.login_id) : '교육생') + ' 이해 완료'));
-        if ((c.audience || []).indexOf('trainee') < 0) hd.append(el('p', 'cl-note', '이 체크리스트는 아직 교육생에게 공개 안 돼 있어요. 아래 스위치를 켜야 교육생이 체크할 수 있어요.')); }
-      var sw = el('label', 'cl-sw'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = (c.audience || []).indexOf('trainee') > -1;
-      cb.onchange = async function () {
-        var aud = (c.audience || ['trainer']).filter(function (a) { return a !== 'trainee'; }); if (cb.checked) aud.push('trainee');
-        var r = await sb.from('checklists').update({ audience: aud }).eq('id', c.id); if (clErr(r)) { cb.checked = !cb.checked; return; }
-        c.audience = aud; toast(cb.checked ? '교육생에게도 공개했어요' : '교육자만 보게 바꿨어요');
-      };
-      sw.append(cb, el('span', null, '교육생에게도 공개'), el('small', null, '켜면 교육생이 「내 체크리스트」에서 보고 체크할 수 있어요 (과정에 맞는 것만)'));
-      hd.append(sw);
+        var vr = tn && tn.role === 'employee' ? 'employee' : 'trainee', vw = vr === 'employee' ? '직원' : '교육생';
+        if ((c.audience || []).indexOf(vr) < 0) hd.append(el('p', 'cl-note', '이 체크리스트는 아직 ' + vw + '에게 공개 안 돼 있어요. 아래 「' + vw + '에게도 공개」를 켜야 체크할 수 있어요.')); }
+      [['trainee', '교육생에게도 공개', '켜면 교육생이 「내 체크리스트」에서 보고 체크할 수 있어요 (과정에 맞는 것만)'], ['employee', '직원에게도 공개', '켜면 직원도 「내 체크리스트」에서 보고 체크할 수 있어요']].forEach(function (x) {
+        var sw = el('label', 'cl-sw'); var cb = el('input'); cb.type = 'checkbox'; cb.checked = (c.audience || []).indexOf(x[0]) > -1;
+        cb.onchange = async function () {
+          var aud = (c.audience || ['trainer']).filter(function (a) { return a !== x[0]; }); if (cb.checked) aud.push(x[0]);
+          var r = await sb.from('checklists').update({ audience: aud }).eq('id', c.id); if (clErr(r)) { cb.checked = !cb.checked; return; }
+          c.audience = aud; toast(cb.checked ? x[1] + '했어요' : x[1].replace('에게도 공개', '에게 공개를 껐어요'));
+          if (CK.view) clDraw();
+        };
+        sw.append(cb, el('span', null, x[1]), el('small', null, x[2])); hd.append(sw);
+      });
     }
     box.append(hd);
     // 구역
