@@ -922,6 +922,8 @@
       $('#mh').textContent = '글 수정하기'; $('#tipSubmit').textContent = '수정 저장';
     } else {
       if (f.dataset.mode === 'edit') f.reset(); keepUrls = [];
+      if (F.tcat === 'as' || F.tcat === 'tip') $('#f0').value = F.tcat;
+      if (F.titem && F.titem !== 'all') $('#f1').value = F.titem;
       $('#mh').textContent = '현장 사례 올리기'; $('#tipSubmit').textContent = '올리기';
     }
     f.dataset.mode = p ? 'edit' : 'new'; drawTipThumbs(); openOv('#modal'); $('#f2').focus();
