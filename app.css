@@ -585,3 +585,6 @@ a.man:hover{border-color:var(--teal)}
 
 .th-keep{position:relative;display:inline-block}
 .th-x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(11,37,64,.8);color:#fff;font-size:12px;cursor:pointer;line-height:22px;padding:0}
+
+#titem{margin-top:8px}
+.tag.other{background:#EEF1F4;color:#5B6B7A}

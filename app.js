@@ -6,7 +6,7 @@
   var sb = window.supabase.createClient(SB_URL, SB_KEY);
 
   var S = { user: null, profile: null, cats: [], groups: [], brands: [], models: [], posts: [], manuals: [], tools: [], codes: [], loaded: false };
-  var F = { cat: null, group: null, brand: 'all', tcat: 'all', tool: 'all', ecap: 60 };
+  var F = { cat: null, group: null, brand: 'all', tcat: 'all', titem: 'all', tool: 'all', ecap: 60 };
 
   /* ---------- 유틸 ---------- */
   function $(s) { return document.querySelector(s); }
@@ -234,10 +234,14 @@
     if (!S.posts.length) { f.append(el('li', 'hint', '아직 올라온 사례가 없어요.')); return; }
     S.posts.slice(0, 5).forEach(function (p) {
       var li = el('li'), a = el('a'); a.href = '#post-' + p.id;
-      a.append(catTag(p), el('span', 't', p.title), el('time', null, date(p.created_at))); li.append(a); f.append(li);
+      a.append(p.board_type === 'tip' ? el('span', 'tag tip', '작업 팁') : el('span', 'tag ' + (p.product_category || 'other'), CAT[p.product_category] || '기타'), el('span', 't', p.title), el('time', null, date(p.created_at))); li.append(a); f.append(li);
     });
   }
-  function catTag(p) { var k = p.board_type === 'tip' ? 'tip' : (p.product_category || 'other'); return el('span', 'tag ' + k, p.board_type === 'tip' ? '작업 팁' : (CAT[p.product_category] || '기타')); }
+  function catTag(p) {
+    var f = document.createDocumentFragment(), k = p.product_category || 'other';
+    if (p.board_type === 'tip') f.append(el('span', 'tag tip', '작업 팁'));
+    f.append(el('span', 'tag ' + k, CAT[p.product_category] || '기타')); return f;
+  }
   $('#quickCode').addEventListener('submit', function (e) { e.preventDefault(); $('#ecode').value = $('#qc').value; F.ekeep = true; location.hash = 'errors/' + encodeURIComponent('전체'); });
 
   /* ---------- 분해조립 ---------- */
@@ -852,13 +856,17 @@
   }
   /* ---------- AS 팁 ---------- */
   function renderTips() {
-    var c = $('#tcat'); c.textContent = '';
-    var n = function (f) { return S.posts.filter(f).length; };
-    [['all', '전체', function () { return true; }], ['ac', '에어컨', function (p) { return p.board_type === 'as' && p.product_category === 'ac'; }], ['washer', '세탁기', function (p) { return p.board_type === 'as' && p.product_category === 'washer'; }], ['dryer', '건조기', function (p) { return p.board_type === 'as' && p.product_category === 'dryer'; }], ['other', '기타', function (p) { return p.board_type === 'as' && ['ac', 'washer', 'dryer'].indexOf(p.product_category) < 0; }], ['tip', '작업 팁', function (p) { return p.board_type === 'tip'; }], ['mine', '내 글', function (p) { return S.user && p.author_id === S.user.id; }]]
-      .forEach(function (x) { c.append(chip(x[1], F.tcat === x[0], function () { F.tcat = x[0]; renderTips(); }, n(x[2]))); if (F.tcat === x[0]) F.tfn = x[2]; });
+    var TYPES = [['all', '전체', function () { return true; }], ['as', 'AS 사례', function (p) { return p.board_type === 'as'; }], ['tip', '작업 팁', function (p) { return p.board_type === 'tip'; }], ['mine', '내 글', function (p) { return S.user && p.author_id === S.user.id; }]];
+    var ITEMS = [['all', '전체', function () { return true; }], ['ac', '에어컨', function (p) { return p.product_category === 'ac'; }], ['washer', '세탁기', function (p) { return p.product_category === 'washer'; }], ['dryer', '건조기', function (p) { return p.product_category === 'dryer'; }], ['other', '기타', function (p) { return ['ac', 'washer', 'dryer'].indexOf(p.product_category) < 0; }]];
+    if (!TYPES.some(function (x) { return x[0] === F.tcat; })) F.tcat = 'all';
+    if (!ITEMS.some(function (x) { return x[0] === F.titem; })) F.titem = 'all';
+    var tf = TYPES.find(function (x) { return x[0] === F.tcat; })[2], itf = ITEMS.find(function (x) { return x[0] === F.titem; })[2];
+    var c = $('#tcat'), ci = $('#titem'); c.textContent = ''; ci.textContent = '';
+    TYPES.forEach(function (x) { c.append(chip(x[1], F.tcat === x[0], function () { F.tcat = x[0]; renderTips(); }, S.posts.filter(x[2]).filter(itf).length)); });
+    ITEMS.forEach(function (x) { var n = S.posts.filter(tf).filter(x[2]).length; if (x[0] !== 'all' && x[0] !== F.titem && !n) return; ci.append(chip(x[1], F.titem === x[0], function () { F.titem = x[0]; renderTips(); }, n)); });
     var q = $('#tq').value.trim(), l = $('#tlist'); l.textContent = '';
-    var rows = S.posts.filter(F.tfn || function () { return true; }).filter(function (p) { return !q || has([p.title, p.issue, p.content, p.manufacturer, p.item, p.model].join(' '), q); });
-    if (!rows.length) { l.append(el('div', 'empty', q ? '"' + q + '" 관련 사례가 없어요. 오늘 겪은 사례를 올려주세요.' : '아직 사례가 없어요.')); return; }
+    var rows = S.posts.filter(tf).filter(itf).filter(function (p) { return !q || has([p.title, p.issue, p.content, p.manufacturer, p.item, p.model].join(' '), q); });
+    if (!rows.length) { l.append(el('div', 'empty', q ? '"' + q + '" 관련 글이 없어요. 오늘 겪은 사례를 올려주세요.' : '해당하는 글이 없어요.')); return; }
     rows.forEach(function (p) { l.append(postCard(p)); });
   }
   function postCard(p) {
