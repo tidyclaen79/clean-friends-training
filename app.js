@@ -17,7 +17,7 @@
   function fullDate(d) { if (!d) return ''; var x = new Date(d); return x.getFullYear() + '.' + (x.getMonth() + 1) + '.' + x.getDate(); }
   function norm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ''); }
   function has(hay, q) { return norm(hay).indexOf(norm(q)) > -1; }
-  var CAT = { ac: '에어컨', washer: '세탁기', other: '기타' };
+  var CAT = { ac: '에어컨', washer: '세탁기', dryer: '건조기', other: '기타' };
   var SVGNS = 'http://www.w3.org/2000/svg';
   function svgEl(t, a) { var e = document.createElementNS(SVGNS, t); for (var k in a) e.setAttribute(k, a[k]); return e; }
   // 사진 위 표시(동그라미·화살표·글자)를 SVG로 그리기. 좌표는 원본 사진 픽셀 기준
@@ -854,7 +854,7 @@
   function renderTips() {
     var c = $('#tcat'); c.textContent = '';
     var n = function (f) { return S.posts.filter(f).length; };
-    [['all', '전체', function () { return true; }], ['ac', '에어컨', function (p) { return p.board_type === 'as' && p.product_category === 'ac'; }], ['washer', '세탁기', function (p) { return p.board_type === 'as' && p.product_category === 'washer'; }], ['other', '기타', function (p) { return p.board_type === 'as' && p.product_category !== 'ac' && p.product_category !== 'washer'; }], ['tip', '작업 팁', function (p) { return p.board_type === 'tip'; }], ['mine', '내 글', function (p) { return S.user && p.author_id === S.user.id; }]]
+    [['all', '전체', function () { return true; }], ['ac', '에어컨', function (p) { return p.board_type === 'as' && p.product_category === 'ac'; }], ['washer', '세탁기', function (p) { return p.board_type === 'as' && p.product_category === 'washer'; }], ['dryer', '건조기', function (p) { return p.board_type === 'as' && p.product_category === 'dryer'; }], ['other', '기타', function (p) { return p.board_type === 'as' && ['ac', 'washer', 'dryer'].indexOf(p.product_category) < 0; }], ['tip', '작업 팁', function (p) { return p.board_type === 'tip'; }], ['mine', '내 글', function (p) { return S.user && p.author_id === S.user.id; }]]
       .forEach(function (x) { c.append(chip(x[1], F.tcat === x[0], function () { F.tcat = x[0]; renderTips(); }, n(x[2]))); if (F.tcat === x[0]) F.tfn = x[2]; });
     var q = $('#tq').value.trim(), l = $('#tlist'); l.textContent = '';
     var rows = S.posts.filter(F.tfn || function () { return true; }).filter(function (p) { return !q || has([p.title, p.issue, p.content, p.manufacturer, p.item, p.model].join(' '), q); });
@@ -987,7 +987,7 @@
   function applyPermFilter() {
     var ac = can('models_ac'), wa = can('models_washer');
     var names = [], keys = [];
-    if (ac) { names.push('에어컨'); keys.push('ac'); } if (wa) { names.push('세탁기'); keys.push('washer'); }
+    if (ac) { names.push('에어컨'); keys.push('ac'); } if (wa) { names.push('세탁기'); keys.push('washer', 'dryer'); }
     var partial = names.length === 1;
     if (!names.length) { S.cats = []; S.groups = []; S.brands = []; S.models = []; }
     else if (partial) {
