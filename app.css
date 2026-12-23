@@ -588,3 +588,7 @@ a.man:hover{border-color:var(--teal)}
 
 #titem{margin-top:8px}
 .tag.other{background:#EEF1F4;color:#5B6B7A}
+/* 글 사진: 큰 상태로 세로 나열 (눌러서 확대도 가능) */
+#pdetail .imgs{grid-template-columns:1fr;gap:12px;max-width:720px;margin-top:14px}
+#pdetail .imgs button{aspect-ratio:auto;background:none}
+#pdetail .imgs .mk,#pdetail .imgs img{width:100%;height:auto;object-fit:contain;max-height:none}
