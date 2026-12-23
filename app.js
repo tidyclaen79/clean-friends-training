@@ -877,6 +877,8 @@
     var kv = el('dl', 'kv');
     [['제조사', p.manufacturer], ['제품', p.item], ['모델', p.model], ['증상', p.issue], ['작성', (p.author_name || '-') + ' · ' + fullDate(p.created_at)]].forEach(function (r) { kv.append(el('dt', null, r[0]), el('dd', null, r[1] || '-')); });
     var pb = el('div', 'post-body'); pb.append(linkify(p.content || '')); card.append(kv, pb);
+    var yts = []; String(p.content || '').replace(/https?:\/\/[^\s<>"']+/g, function (u) { u = u.replace(/[.,)\]]+$/, ''); if (/youtu\.?be/.test(u) && ytEmbed(u) && yts.indexOf(u) < 0) yts.push(u); return u; });
+    if (yts.length) { var pv = el('div', 'post-videos'); yts.forEach(function (u, i) { pv.append(videoBox(u, '영상' + (yts.length > 1 ? ' ' + (i + 1) : ''))); }); card.append(pv); }
     var imgs = (p.image_urls || []).map(safeUrl).filter(Boolean);
     if (imgs.length) { var g = el('div', 'imgs' + (imgs.length === 1 ? ' one' : '')); imgs.forEach(function (u) { g.append(zoomable(u, p.title)); }); card.append(g); }
     var canDel = S.user && (p.author_id === S.user.id || (S.profile && S.profile.is_admin));

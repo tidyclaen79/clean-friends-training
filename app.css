@@ -579,3 +579,6 @@ a.man:hover{border-color:var(--teal)}
 .video-out{justify-self:end;font-size:13px;font-weight:700;color:var(--teal)}
 
 .tag.dryer{background:#F3ECFB;color:#6B3FA0}
+
+.post-videos{display:grid;gap:12px;margin-top:14px;max-width:720px}
+.post-videos .video{padding:0}
