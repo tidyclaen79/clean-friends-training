@@ -891,22 +891,39 @@
         y.onclick = async function () { y.disabled = true; var r = await sb.from('board_posts').delete().eq('id', p.id); if (r.error) { toast('삭제하지 못했어요.'); y.disabled = false; return; } S.posts = S.posts.filter(function (x) { return x.id !== p.id; }); renderCounts(); toast('삭제했어요'); location.hash = 'tips'; };
         row.append(n, y);
       };
-      row.append(del); card.append(row);
+      var ed = el('button', 'btn line sm', '수정'); ed.type = 'button'; ed.onclick = function () { openTipForm(p); };
+      row.append(ed, del); card.append(row);
     }
     d.append(back, card);
   }
   $('#tq').addEventListener('input', function () { renderTips(); });
 
   /* 글쓰기 */
-  var modal = $('#modal'), files = [];
+  var modal = $('#modal'), files = [], editPost = null, keepUrls = [];
   function closeModal(how) { closeOv('#modal', how); }
-  $('#writeTip').onclick = function () { openOv('#modal'); $('#tipMsg').textContent = ''; $('#f2').focus(); };
+  function drawTipThumbs() {
+    var pv = $('#f7prev'); pv.textContent = '';
+    keepUrls.forEach(function (u, i) { var w = el('span', 'th-keep'); var im = el('img'); im.alt = ''; im.src = u; var x = el('button', 'th-x', '✕'); x.type = 'button'; x.title = '이 사진 빼기'; x.onclick = function () { keepUrls.splice(i, 1); drawTipThumbs(); }; w.append(im, x); pv.append(w); });
+    files.forEach(function (f) { var i = el('img'); i.alt = ''; i.src = URL.createObjectURL(f); pv.append(i); });
+  }
+  function openTipForm(p) {
+    var f = $('#tipForm'); editPost = p || null; files = []; $('#f7').value = ''; $('#tipMsg').textContent = '';
+    if (p) {
+      $('#f0').value = p.board_type || 'as'; $('#f1').value = p.product_category || 'other'; $('#f2').value = p.manufacturer || ''; $('#f3').value = p.item || '';
+      $('#f4').value = p.model || ''; $('#f5').value = p.issue || ''; $('#f6').value = p.content || ''; keepUrls = (p.image_urls || []).slice();
+      $('#mh').textContent = '글 수정하기'; $('#tipSubmit').textContent = '수정 저장';
+    } else {
+      if (f.dataset.mode === 'edit') f.reset(); keepUrls = [];
+      $('#mh').textContent = '현장 사례 올리기'; $('#tipSubmit').textContent = '올리기';
+    }
+    f.dataset.mode = p ? 'edit' : 'new'; drawTipThumbs(); openOv('#modal'); $('#f2').focus();
+  }
+  $('#writeTip').onclick = function () { openTipForm(null); };
   $('#mclose').onclick = function () { closeModal(); };
   modal.addEventListener('click', function (e) { if (e.target === modal) closeModal(); });
   $('#f7').addEventListener('change', function () {
-    files = Array.prototype.slice.call(this.files || [], 0, 5); var pv = $('#f7prev'); pv.textContent = '';
-    files.forEach(function (f) { var i = el('img'); i.alt = ''; i.src = URL.createObjectURL(f); pv.append(i); });
-    if ((this.files || []).length > 5) toast('사진은 5장까지만 올라가요');
+    var room = Math.max(0, 5 - keepUrls.length); files = Array.prototype.slice.call(this.files || [], 0, room); drawTipThumbs();
+    if ((this.files || []).length > room) toast('사진은 모두 합쳐 5장까지만 올라가요');
   });
   function shrink(file) {
     return new Promise(function (res) {
@@ -932,11 +949,17 @@
       }
       var man = $('#f2').value.trim(), item = $('#f3').value.trim(), model = $('#f4').value.trim(), issue = $('#f5').value.trim();
       var row = { board_type: $('#f0').value, product_category: $('#f1').value, manufacturer: man, item: item, model: model, issue: issue,
-        title: man + '/' + item + '/' + model + ' ' + issue, content: $('#f6').value, author_id: S.user.id, author_name: S.profile.display_name, image_urls: urls };
-      var r = await sb.from('board_posts').insert(row).select('id,board_type,manufacturer,item,model,issue,title,content,author_id,author_name,created_at,product_category,image_urls').single();
+        title: man + '/' + item + '/' + model + ' ' + issue, content: $('#f6').value, image_urls: keepUrls.concat(urls) };
+      var cols = 'id,board_type,manufacturer,item,model,issue,title,content,author_id,author_name,created_at,product_category,image_urls', r;
+      if (editPost) r = await sb.from('board_posts').update(row).eq('id', editPost.id).select(cols).single();
+      else { row.author_id = S.user.id; row.author_name = S.profile.display_name; r = await sb.from('board_posts').insert(row).select(cols).single(); }
       if (r.error) throw new Error('저장 실패');
-      S.posts.unshift(r.data); renderCounts();
-      this.reset(); files = []; $('#f7prev').textContent = ''; closeModal('keep'); toast('사례를 올렸어요'); location.hash = 'post-' + r.data.id;
+      if (editPost) { var k = S.posts.findIndex(function (x) { return x.id === editPost.id; }); if (k > -1) S.posts[k] = r.data; }
+      else S.posts.unshift(r.data);
+      renderCounts();
+      var was = !!editPost; this.reset(); this.dataset.mode = 'new'; files = []; keepUrls = []; editPost = null; $('#f7prev').textContent = ''; closeModal('keep');
+      toast(was ? '수정했어요' : '사례를 올렸어요');
+      if (location.hash === '#post-' + r.data.id) renderPost(r.data.id); else location.hash = 'post-' + r.data.id;
     } catch (err) { msg.textContent = err.message + '. 다시 시도해 주세요.'; }
     btn.disabled = false;
   });
