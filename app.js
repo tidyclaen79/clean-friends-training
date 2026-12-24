@@ -989,7 +989,7 @@
     { g: '운영·제도', id: 'faq', t: '자주 묻는 질문', d: '현장에서 자주 받는 질문 정리' }
   ];
   var PERMS = [
-    ['models_ac', '분해조립 · 에어컨'], ['models_washer', '분해조립 · 세탁기'], ['tips', 'AS·작업 팁'],
+    ['models_ac', '분해조립 · 에어컨'], ['models_washer', '분해조립 · 세탁기·건조기'], ['tips', 'AS·작업 팁'],
     ['errors', '에러코드 · LED 진단'], ['manuals', '작업매뉴얼 (MOT)'], ['tools', '공구 구매리스트'], ['partner', '협력점 전용 글']
   ];
   var PRESET = {
@@ -1022,8 +1022,8 @@
   function applyPermFilter() {
     var ac = can('models_ac'), wa = can('models_washer');
     var names = [], keys = [];
-    if (ac) { names.push('에어컨'); keys.push('ac'); } if (wa) { names.push('세탁기'); keys.push('washer', 'dryer'); }
-    var partial = names.length === 1;
+    if (ac) { names.push('에어컨'); keys.push('ac'); } if (wa) { names.push('세탁기', '건조기'); keys.push('washer', 'dryer'); }
+    var partial = !(ac && wa);
     if (!names.length) { S.cats = []; S.groups = []; S.brands = []; S.models = []; }
     else if (partial) {
       S.cats = S.cats.filter(function (x) { return names.indexOf(x.name) > -1; });
