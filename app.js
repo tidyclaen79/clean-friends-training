@@ -179,9 +179,9 @@
     document.querySelectorAll('.view').forEach(function (v) { v.classList.remove('on'); });
     var sec = document.getElementById('v-' + key) || document.getElementById('v-home');
     sec.classList.add('on');
-    var nav = { model: 'models', post: 'tips', manual: 'manuals', mot: 'manuals', edit: 'models', checklist: 'checklist', search: '' }[key]; if (nav === undefined) nav = key;
+    var nav = { model: 'models', post: 'tips', manual: 'manuals', mot: 'manuals', edit: 'models', checklist: 'checklist', exam: 'exam', search: '' }[key]; if (nav === undefined) nav = key;
     document.querySelectorAll('[data-v]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-v') === nav); });
-    if (!S.loaded && key !== 'home' && key !== 'admin' && key !== 'checklist') { var box = sec.querySelector('.detail,.models,.posts,.mans,.result'); if (box) { box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…')); } }
+    if (!S.loaded && key !== 'home' && key !== 'admin' && key !== 'checklist' && key !== 'exam') { var box = sec.querySelector('.detail,.models,.posts,.mans,.result'); if (box) { box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…')); } }
     else {
       if (key === 'home') renderHome();
       if (key === 'models') renderModels();
@@ -194,6 +194,7 @@
       if (key === 'manual') renderManual(arg);
       if (key === 'admin') loadAccounts();
       if (key === 'checklist') renderChecklist();
+      if (key === 'exam') renderExam();
       if (key === 'edit') renderEditor(arg);
       if (key === 'errors') renderErrors(arg ? decodeURIComponent(arg) : null);
     }
@@ -557,6 +558,141 @@
     $('#anCancel').onclick = function () { closeOv('#annot'); };
     $('#anSave').onclick = function () { AN.im.mk = AN.marks; AN.im.w = AN.w; AN.im.h = AN.h; closeOv('#annot'); if (AN.done) AN.done(); };
   })();
+  /* ---------- 시험 (빈칸 채우기) ---------- */
+  var EX = { dev: null, qs: {}, res: null, mode: 'take', all: null, attempts: null, edit: null };
+  var EX_DEV = [['washer_drum', '드럼세탁기'], ['washer_top', '일반세탁기'], ['common', '공통'], ['ac_stand', '스탠드에어컨'], ['ac_wall', '벽걸이에어컨'], ['ac_system', '시스템에어컨'], ['dryer', '건조기']];
+  function exDevName(d) { var x = EX_DEV.find(function (v) { return v[0] === d; }); return x ? x[1] : d; }
+  function exDevOk(d) { var pr = S.profile || {}; if (pr.is_admin || pr.role !== 'trainee') return true; return clCourseOk(d); }
+  async function renderExam() {
+    var adm = !!(S.profile && S.profile.is_admin), mode = $('#exMode'); mode.hidden = !adm; mode.textContent = '';
+    if (adm) [['take', '시험 보기'], ['manage', '문제 관리'], ['log', '응시 기록']].forEach(function (m) { mode.append(chip(m[1], EX.mode === m[0], function () { EX.mode = m[0]; EX.res = null; EX.edit = null; renderExam(); })); });
+    if (!adm) EX.mode = 'take';
+    $('#exSub').textContent = EX.mode === 'manage' ? '문제·정답·해설을 고치고 추가해요' : EX.mode === 'log' ? '누가 언제 몇 점 받았는지 봐요' : '빈칸을 채우고 제출하면 바로 채점돼요';
+    if (EX.mode === 'manage') return exManage();
+    if (EX.mode === 'log') return exLog();
+    var tabs = $('#exTabs'), box = $('#exBox'); tabs.textContent = ''; box.textContent = '';
+    if (!EX.counts) {
+      box.append(el('div', 'loading', '불러오는 중…'));
+      var rs = await Promise.all(EX_DEV.filter(function (d) { return exDevOk(d[0]); }).map(function (d) { return sb.rpc('exam_get', { p_device: d[0] }).then(function (r) { return [d[0], r]; }); }));
+      EX.counts = {}; rs.forEach(function (x) { if (!x[1].error && x[1].data && x[1].data.length) { EX.qs[x[0]] = x[1].data; EX.counts[x[0]] = x[1].data.length; } });
+      box.textContent = '';
+    }
+    var devs = Object.keys(EX.counts);
+    if (!devs.length) { box.append(el('div', 'empty', '아직 볼 수 있는 시험이 없어요.')); return; }
+    if (devs.indexOf(EX.dev) < 0) EX.dev = devs[0];
+    devs.forEach(function (d) { tabs.append(chip(exDevName(d), EX.dev === d, function () { EX.dev = d; EX.res = null; renderExam(); }, EX.counts[d])); });
+    exDraw();
+  }
+  function exDraw() {
+    var box = $('#exBox'); box.textContent = '';
+    var qs = EX.qs[EX.dev] || [], res = EX.res, det = {};
+    if (res) (res.detail || []).forEach(function (d) { det[d.id] = d; });
+    if (res) {
+      var sc = el('div', 'card ex-score'); var pct = res.total ? Math.round(res.score / res.total * 100) : 0;
+      sc.append(el('b', null, res.score + ' / ' + res.total), el('span', null, pct + '점 · ' + (pct >= 80 ? '합격권이에요 👍' : '틀린 문제 해설을 보고 다시 풀어보세요')));
+      var again = el('button', 'btn', '다시 풀기'); again.type = 'button'; again.onclick = function () { EX.res = null; exDraw(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      sc.append(again); box.append(sc);
+    }
+    var f = el('form', 'ex-form'); var inputs = {};
+    qs.forEach(function (q, i) {
+      var card = el('div', 'card ex-q'); var d = det[q.id]; if (d) card.classList.add(d.ok ? 'ok' : 'bad');
+      var p = el('p', 'ex-text'); p.append(el('b', 'ex-no', (i + 1) + '.'));
+      var parts = String(q.question).split(/_{2,}|\(\s*\)/); inputs[q.id] = [];
+      parts.forEach(function (t, k) {
+        p.append(t);
+        if (k < parts.length - 1) {
+          var inp = el('input', 'ex-in'); inp.type = 'text'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', (i + 1) + '번 빈칸 ' + (k + 1));
+          if (res) { inp.value = (EX.last && EX.last[q.id] && EX.last[q.id][k]) || ''; inp.disabled = true; }
+          inputs[q.id].push(inp); p.append(inp);
+        }
+      });
+      while (inputs[q.id].length < q.blanks) { var ex2 = el('input', 'ex-in'); ex2.type = 'text'; if (res) { ex2.value = (EX.last && EX.last[q.id] && EX.last[q.id][inputs[q.id].length]) || ''; ex2.disabled = true; } inputs[q.id].push(ex2); p.append(' ', ex2); }
+      card.append(p);
+      if (d) {
+        var fb = el('div', 'ex-fb'); fb.append(el('b', null, d.ok ? '✓ 정답' : '✗ 오답'));
+        if (!d.ok) fb.append(el('span', null, '정답: ' + (d.answer || []).map(function (a) { return (a || [])[0]; }).join(' / ')));
+        if (d.explanation) fb.append(el('small', null, d.explanation));
+        card.append(fb);
+      }
+      f.append(card);
+    });
+    if (!res) {
+      var bar = el('div', 'ed-bar'); var msg = el('span', 'hint', qs.length + '문제'); var sb2 = el('button', 'btn', '제출하고 채점하기'); sb2.type = 'submit'; bar.append(msg, sb2); f.append(bar);
+      f.onsubmit = async function (e) {
+        e.preventDefault();
+        var ans = {}, empty = 0; Object.keys(inputs).forEach(function (id) { ans[id] = inputs[id].map(function (x) { var v = x.value.trim(); if (!v) empty++; return v; }); });
+        if (empty && !confirm('빈칸 ' + empty + '개가 비어 있어요. 그래도 제출할까요?')) return;
+        sb2.disabled = true; msg.textContent = '채점 중…';
+        var r = await sb.rpc('exam_submit', { p_device: EX.dev, p_answers: ans }); sb2.disabled = false;
+        if (r.error) { msg.textContent = '채점하지 못했어요: ' + r.error.message; return; }
+        EX.last = ans; EX.res = r.data; EX.attempts = null; exDraw(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+    }
+    box.append(f);
+  }
+  // 관리자: 문제 관리
+  function exAnsText(a) { return (a || []).map(function (alts) { return (alts || []).join(' / '); }).join('\n'); }
+  function exAnsParse(t) { return t.split('\n').map(function (l) { return l.split('/').map(function (x) { return x.trim(); }).filter(Boolean); }).filter(function (x) { return x.length; }); }
+  async function exManage() {
+    var tabs = $('#exTabs'), box = $('#exBox'); tabs.textContent = ''; box.textContent = '';
+    if (!EX.all) { box.append(el('div', 'loading', '불러오는 중…')); var r = await sb.from('exam_questions').select('*').order('sort_order').order('created_at'); EX.all = r.data || []; box.textContent = ''; }
+    if (!EX.mdev) EX.mdev = 'washer_drum';
+    EX_DEV.forEach(function (d) { var n = EX.all.filter(function (q) { return q.device === d[0]; }).length; tabs.append(chip(d[1], EX.mdev === d[0], function () { EX.mdev = d[0]; EX.edit = null; exManage(); }, n)); });
+    var list = EX.all.filter(function (q) { return q.device === EX.mdev; });
+    box.append(el('p', 'hint ex-help', '빈칸은 문제에 ___ (밑줄 3개)로 표시해요. 정답은 빈칸 하나당 한 줄, 같은 뜻 답은 / 로 나눠요. 띄어쓰기·대소문자는 채점할 때 무시돼요.'));
+    function form(q, done) {
+      var c = el('div', 'card ex-edit'); var f = el('form', 'cl-inline');
+      var qt = el('textarea'); qt.rows = 2; qt.value = q.question || ''; qt.placeholder = '예: 아웃튜브 조립 시 ___ 가 씹히지 않도록 주의한다.';
+      var at = el('textarea'); at.rows = 2; at.value = exAnsText(q.answers); at.placeholder = '예: 수위호스 / 수위 호스';
+      var xt = el('input'); xt.value = q.explanation || ''; xt.placeholder = '해설 (틀렸을 때 보여줘요)';
+      var act = el('label', 'cl-sw'); var ac = el('input'); ac.type = 'checkbox'; ac.checked = q.active !== false; act.append(ac, el('span', null, '시험에 출제'));
+      [['문제', qt], ['정답', at], ['해설', xt]].forEach(function (x) { var fl = el('div', 'fld'); fl.append(el('label', null, x[0]), x[1]); f.append(fl); }); f.append(act);
+      var bar = el('div', 'cl-acts'); var sv = el('button', 'btn', '저장'); sv.type = 'submit'; var cc = el('button', 'btn line', '취소'); cc.type = 'button'; cc.onclick = function () { EX.edit = null; exManage(); }; bar.append(sv, cc);
+      if (q.id) { var dl = el('button', 'btn line danger', '삭제'); dl.type = 'button'; dl.onclick = async function () { if (!confirm('이 문제를 지울까요?')) return; var r = await sb.from('exam_questions').delete().eq('id', q.id); if (clErr(r)) return; EX.all = EX.all.filter(function (x) { return x.id !== q.id; }); EX.edit = null; EX.counts = null; exManage(); }; bar.append(dl); }
+      f.append(bar);
+      f.onsubmit = async function (e) {
+        e.preventDefault(); var qq = qt.value.trim(), aa = exAnsParse(at.value);
+        var nb = (qq.match(/_{2,}|\(\s*\)/g) || []).length;
+        if (!qq || !aa.length) { toast('문제와 정답을 넣어 주세요'); return; }
+        if (nb !== aa.length) { toast('빈칸(___)은 ' + nb + '개인데 정답 줄은 ' + aa.length + '줄이에요'); return; }
+        var row = { device: EX.mdev, question: qq, answers: aa, explanation: xt.value.trim() || null, active: ac.checked };
+        sv.disabled = true;
+        var r = q.id ? await sb.from('exam_questions').update(row).eq('id', q.id).select().single() : await sb.from('exam_questions').insert(Object.assign(row, { sort_order: clNext(list) })).select().single();
+        sv.disabled = false; if (clErr(r)) return;
+        if (q.id) { var k = EX.all.findIndex(function (x) { return x.id === q.id; }); EX.all[k] = r.data; } else EX.all.push(r.data);
+        EX.edit = null; EX.counts = null; EX.qs = {}; toast('저장했어요'); exManage();
+      };
+      c.append(f); return c;
+    }
+    list.forEach(function (q, i) {
+      if (EX.edit === q.id) { box.append(form(q)); return; }
+      var c = el('div', 'card ex-mq' + (q.active === false ? ' off' : '')); var top = el('div', 'cl-sh');
+      top.append(el('b', 'ex-no', (i + 1) + '.'), el('p', null, q.question));
+      var acts = el('div', 'cl-acts'); acts.append(ib('✎', '문제 고치기', function () { EX.edit = q.id; exManage(); }), ib('↑', '위로', function () { clSwap('exam_questions', list, i, -1).then(function () { exManage(); }); }), ib('↓', '아래로', function () { clSwap('exam_questions', list, i, 1).then(function () { exManage(); }); }));
+      top.append(acts); c.append(top);
+      var an = el('div', 'ex-ans'); an.append(el('span', null, '정답: ' + (q.answers || []).map(function (a) { return a.join(' / '); }).join('  |  '))); if (q.active === false) an.append(el('span', 'tag', '출제 안 함')); c.append(an);
+      if (q.explanation) c.append(el('small', 'ex-exp', q.explanation));
+      box.append(c);
+    });
+    if (EX.edit === 'new') box.append(form({}));
+    else { var nb = el('button', 'btn line wide', '+ 문제 추가'); nb.type = 'button'; nb.onclick = function () { EX.edit = 'new'; exManage(); }; box.append(nb); }
+  }
+  // 관리자: 응시 기록
+  async function exLog() {
+    var tabs = $('#exTabs'), box = $('#exBox'); tabs.textContent = ''; box.textContent = ''; box.append(el('div', 'loading', '불러오는 중…'));
+    var r = await sb.from('exam_attempts').select('id,user_id,device,score,total,created_at').order('created_at', { ascending: false }).limit(200);
+    await clLoadTrainees(); var who = {}; (CK.trainees || []).forEach(function (a) { who[a.id] = a; }); if (S.user) who[S.user.id] = { display_name: (S.profile && S.profile.display_name) || '관리자', role: 'admin' };
+    box.textContent = ''; var rows = r.data || [];
+    if (!rows.length) { box.append(el('div', 'empty', '아직 응시 기록이 없어요.')); return; }
+    var t = el('div', 'card ex-log'); var tb = el('table', 'ttable'); var th = el('tr'); ['이름', '품목', '점수', '날짜'].forEach(function (x) { th.append(el('th', null, x)); }); tb.append(th);
+    rows.forEach(function (a) {
+      var w = who[a.user_id], tr = el('tr'), pct = a.total ? Math.round(a.score / a.total * 100) : 0;
+      tr.append(el('td', null, w ? (w.display_name || w.login_id) + (w.role && w.role !== 'admin' ? ' · ' + roleLabel(w) : '') : '-'), el('td', null, exDevName(a.device)));
+      var sc = el('td'); sc.append(el('b', pct >= 80 ? 'ex-pass' : 'ex-fail', a.score + '/' + a.total + ' (' + pct + '점)')); tr.append(sc);
+      tr.append(el('td', null, new Date(a.created_at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }))); tb.append(tr);
+    });
+    t.append(tb); box.append(t);
+  }
   /* ---------- 교육자 체크리스트 (관리자) ---------- */
   var CK = { lists: [], secs: [], items: [], cur: null, loaded: false, edit: null, prog: {}, view: null, vprog: {}, trainees: null, asks: null };
   var CL_DEV = { washer_drum: '드럼세탁기', washer_top: '일반세탁기', ac_stand: '스탠드에어컨', ac_wall: '벽걸이에어컨', ac_system: '시스템에어컨', common: '공통', other: '기타' };
@@ -1011,6 +1147,7 @@
     if (key === 'errors') return can('errors');
     if (key === 'tools') return can('tools');
     if (key === 'checklist') return !!(S.profile && S.profile.is_admin) || myClLists().length > 0;
+    if (key === 'exam') return !!(S.profile && S.profile.is_admin) || !!clLearner();
     if (key === 'manuals' || key === 'manual' || key === 'mot') return can('manuals') || (can('partner') && S.manuals.some(function (m) { return m.audience && m.audience.length; }));
     return true;
   }
@@ -1049,11 +1186,14 @@
   function applyNav() {
     var adm = !!(S.profile && S.profile.is_admin);
     $('#clNav').textContent = adm ? '교육자 체크리스트' : '내 체크리스트';
+    $('#clToEx').hidden = !canView('exam'); $('#exToCl').hidden = !canView('checklist');
     $('#clHead').textContent = adm ? '교육자 체크리스트' : '내 체크리스트';
     $('#clSub').textContent = adm ? '교육할 때 빠뜨리지 않게 · 교육생 진도도 여기서 봐요' : '배운 내용을 이해했으면 체크하세요 · 체크한 건 저장돼요';
     document.querySelectorAll('[data-v]').forEach(function (a) { var v = a.getAttribute('data-v'); if (v === 'admin' || v === 'home') return; a.hidden = !canView(v); });
     var ft = $('#feedTips').closest('.card'), qc = $('#quickCode').closest('.card'); ft.hidden = !can('tips'); qc.hidden = !can('errors');
     ft.parentNode.hidden = ft.hidden && qc.hidden; ft.parentNode.classList.toggle('one', ft.hidden !== qc.hidden);
+    var ct = document.querySelector('.tabbar a[data-v="checklist"]');
+    if (ct) { var cOk = canView('checklist'), eOk = canView('exam'); ct.hidden = !(cOk || eOk); ct.href = cOk ? '#checklist' : '#exam'; ct.lastChild.textContent = cOk ? '체크' : '시험'; }
     var tb = document.querySelector('.tabbar'); if (tb) tb.style.gridTemplateColumns = 'repeat(' + tb.querySelectorAll('a:not([hidden])').length + ',1fr)';
   }
   /* ---------- MOT 매뉴얼 (센터 안에서 보기) ---------- */

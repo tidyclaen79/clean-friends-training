@@ -592,3 +592,32 @@ a.man:hover{border-color:var(--teal)}
 #pdetail .imgs{grid-template-columns:1fr;gap:12px;max-width:720px;margin-top:14px}
 #pdetail .imgs button{aspect-ratio:auto;background:none}
 #pdetail .imgs .mk,#pdetail .imgs img{width:100%;height:auto;object-fit:contain;max-height:none}
+
+/* 시험 */
+#exMode,#exTabs{margin-bottom:10px}
+#exBox{display:grid;gap:10px}
+.ex-text{margin:0;line-height:2.2;font-size:15.5px}
+.ex-no{color:var(--teal);margin-right:6px}
+.ex-in{display:inline-block;width:104px;margin:0 4px;border:0;border-bottom:2px solid var(--teal);background:var(--mint-bg);border-radius:6px 6px 0 0;padding:3px 8px;font:inherit;font-weight:700;color:var(--navy);text-align:center}
+.ex-in:focus{outline:2px solid var(--teal);outline-offset:1px}
+.ex-q.ok{border-color:#9ED9CF;background:#F3FBF9}
+.ex-q.bad{border-color:#F2C7C2;background:#FFF7F6}
+.ex-q.bad .ex-in{border-bottom-color:#D93A2B;background:#FDECEA;color:#9B2A1F}
+.ex-fb{display:grid;gap:2px;margin-top:8px;font-size:14px}
+.ex-q.ok .ex-fb b{color:var(--teal)}
+.ex-q.bad .ex-fb b{color:#C8372B}
+.ex-fb small{color:#5B6B7A}
+.ex-score{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.ex-score b{font-size:30px;color:var(--navy)}
+.ex-score span{flex:1;min-width:180px;color:#5B6B7A}
+.ex-help{margin:0 0 4px}
+.ex-mq .cl-sh{align-items:flex-start}
+.ex-mq .cl-sh p{margin:0;flex:1;line-height:1.5}
+.ex-mq.off{opacity:.6}
+.ex-ans{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--teal);font-weight:700;margin-top:4px}
+.ex-exp{color:#5B6B7A}
+.ex-pass{color:var(--teal)}
+.ex-fail{color:#C8372B}
+.ex-log{overflow-x:auto}
+.ex-edit .cl-sw input{width:18px;height:18px}
+@media (max-width:620px){.ex-in{width:88px}}

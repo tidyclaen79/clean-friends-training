@@ -53,6 +53,7 @@
       <a class="navlink" href="#errors" data-v="errors">에러코드 <span class="ct" data-count="codes"></span></a>
       <a class="navlink" href="#tools" data-v="tools">공구 구매리스트 <span class="ct" data-count="tools"></span></a>
       <a class="navlink" href="#checklist" data-v="checklist" id="clNav" hidden>교육자 체크리스트</a>
+      <a class="navlink" href="#exam" data-v="exam" id="exNav" hidden>시험</a>
       <a class="navlink" href="#admin" data-v="admin" id="adminNav" hidden>관리자</a>
     </nav>
 
@@ -159,9 +160,16 @@
       </section>
 
       <!-- 관리자 -->
+      <!-- 시험 (빈칸 채우기) -->
+      <section class="view" id="v-exam">
+        <div class="page-h"><div><h1>시험</h1><p id="exSub">빈칸을 채우고 제출하면 바로 채점돼요</p></div><a class="btn line" href="#checklist" id="exToCl">✓ 체크리스트</a></div>
+        <div class="chips" id="exMode" role="group" aria-label="메뉴" hidden></div>
+        <div class="chips" id="exTabs" role="group" aria-label="품목"></div>
+        <div id="exBox"></div>
+      </section>
       <!-- 교육자 체크리스트 (관리자) -->
       <section class="view" id="v-checklist">
-        <div class="page-h"><div><h1 id="clHead">교육자 체크리스트</h1><p id="clSub">교육할 때 빠뜨리지 않게</p></div></div>
+        <div class="page-h"><div><h1 id="clHead">교육자 체크리스트</h1><p id="clSub">교육할 때 빠뜨리지 않게</p></div><a class="btn line" href="#exam" id="clToEx" hidden>📝 시험 보기</a></div>
         <div class="chips" id="clTabs" role="group" aria-label="체크리스트 선택"></div>
         <div id="clBox"></div>
       </section>
